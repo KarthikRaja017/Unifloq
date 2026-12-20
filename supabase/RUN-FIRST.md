@@ -38,3 +38,15 @@
    (demo seed PIN is `1234`, stored hashed — never ship it), and set the
    WebAuthn relying-party id to the real domain. WebAuthn verification is a
    documented stub until py_webauthn is wired in the backend.
+9. **Profile images (avatars):** in Storage, create a private `avatars`
+   bucket (PNG/JPEG/WebP only, 5 MB limit). Add `avatar_path text` to
+   `employees`. Upload flow: client crops to a 512×512 JPEG, backend
+   (service role) writes it to `avatars/<employee_id>/avatar.jpg` and
+   stores that path; the UI receives a signed, expiring URL as
+   `avatarUrl`. RLS/storage policy: a member may write only their own
+   `avatars/<their employee_id>/…` prefix; HR/admin (`employees/edit`)
+   may write any member's; reads for signed-in members only. Removing a
+   photo deletes the object and clears `avatar_path` (UI falls back to
+   coloured initials). Until this is wired, the frontend stores the
+   cropped image as a data URL in the local master store
+   (`profileImages`, browser-only) — no demo images ship.

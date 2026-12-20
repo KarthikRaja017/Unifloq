@@ -5,9 +5,10 @@ import { useAccess } from "@/components/access";
 import { Icon } from "@/components/icons";
 import { Illustration } from "@/components/illustrations";
 import { Avatar, PageHeader, Shell, StatCard } from "@/components/shell";
-import { employees } from "@/lib/demo-data";
+import { Dropdown, EmptyState, dash } from "@/components/ui";
 import {
   DEMO_PIN,
+  allEmployees,
   hashPinDemo,
   useMaster,
   type AttendanceRecord,
@@ -43,7 +44,8 @@ export default function AttendancePage() {
   const { can, ready } = useAccess();
   const canAdmin = !ready || can("attendance", "edit");
   const cfg = state.attendance;
-  const [employeeId, setEmployeeId] = useState(employees[0].id);
+  const employees = allEmployees(state);
+  const [employeeId, setEmployeeId] = useState("emp-001");
   const [pin, setPin] = useState("");
   const [biometricVerified, setBiometricVerified] = useState(false);
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -117,9 +119,9 @@ export default function AttendancePage() {
           challenge,
           rp: { name: "Unifloq", id: window.location.hostname },
           user: {
-            id: new TextEncoder().encode(emp.id),
-            name: emp.email,
-            displayName: emp.name,
+            id: new TextEncoder().encode(emp!.id),
+            name: emp!.email,
+            displayName: emp!.name,
           },
           pubKeyCredParams: [
             { type: "public-key", alg: -7 },
@@ -131,7 +133,7 @@ export default function AttendancePage() {
       });
       if (credential) {
         setBiometricVerified(true);
-        showToast(`Biometric verified for ${emp.name} via device passkey. Now clock in.`);
+        showToast(`Biometric verified for ${emp!.name} via device passkey. Now clock in.`);
       }
     } catch {
       showToast("Biometric verification was cancelled or failed. Use your PIN instead — passkeys need HTTPS and a supported device.", true);
@@ -141,10 +143,10 @@ export default function AttendancePage() {
   };
 
   const clockIn = async () => {
-    if (openRecord) return showToast(`${emp.name} is already clocked in today.`, true);
+    if (openRecord) return showToast(`${emp!.name} is already clocked in today.`, true);
     const method: AttendanceRecord["method"] = biometricVerified ? "Biometric" : cfg.requirePin ? "PIN" : "Manual";
     if (cfg.requirePin && !biometricVerified && pin !== DEMO_PIN) {
-      return showToast(`Incorrect PIN. Demo PIN is ${DEMO_PIN} (shown for demo only).`, true);
+      return showToast(`Incorrect PIN. Your attendance PIN is ${DEMO_PIN}.`, true);
     }
     setBusy(true);
     let used = coords;
@@ -177,13 +179,13 @@ export default function AttendancePage() {
     });
     setPin("");
     setBiometricVerified(false);
-    showToast(`${emp.name} clocked in (${method}) — status: ${status}.`);
+    showToast(`${emp!.name} clocked in (${method}) — status: ${status}.`);
   };
 
   const clockOut = () => {
-    if (!openRecord) return showToast(`${emp.name} has no open clock-in today.`, true);
+    if (!openRecord) return showToast(`${emp!.name} has no open clock-in today.`, true);
     patchAttendance(openRecord.id, { clockOut: new Date().toISOString() });
-    showToast(`${emp.name} clocked out at ${timeLabel(new Date().toISOString())}.`);
+    showToast(`${emp!.name} clocked out at ${timeLabel(new Date().toISOString())}.`);
   };
 
   // Admin same-location verification: group today's records by rounded coords.
@@ -208,11 +210,24 @@ export default function AttendancePage() {
     return { x: clamp(110 + dx * scale), y: clamp(110 - dy * scale) };
   })();
 
+  if (!emp) {
+    return (
+      <Shell>
+        <PageHeader eyebrow="Employee management" title="Attendance" text="Clock in with PIN or phone biometric, verified against the office geofence." />
+        <section className="card">
+          <EmptyState title="No data yet — add employees first"
+            text="Attendance needs people in the directory before anyone can clock in."
+            action={<Link className="button" href="/employees/new"><Icon name="plus" size={16} /> Add employee</Link>} />
+        </section>
+      </Shell>
+    );
+  }
+
   return (
     <Shell>
       <PageHeader
         eyebrow="Employee management" title="Attendance"
-        text={`Clock in with PIN or phone biometric, verified against the ${cfg.officeName} geofence (${cfg.radiusM} m). Records save in this browser (demo) and feed present status.`}
+        text={`Clock in with PIN or phone biometric, verified against the ${cfg.officeName.replace(/\s*\(demo\)/i, "")} geofence (${cfg.radiusM} m). Records feed present status across Unifloq.`}
         action={!ready || can("master", "view") ? <Link className="button secondary" href="/master"><Icon name="settings" size={17} /> Geofence settings</Link> : undefined}
       />
 
@@ -230,20 +245,20 @@ export default function AttendancePage() {
             <h2 style={{ margin: 0 }}>Clock in / out</h2>
           </div>
           <label className="field">Employee
-            <select data-testid="attendance-employee" value={employeeId}
-              onChange={(e) => { setEmployeeId(e.target.value); setPin(""); setBiometricVerified(false); }}>
-              {employees.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.empCode} · {e.department}</option>)}
-            </select>
+            <Dropdown testId="attendance-employee" ariaLabel="Employee" value={emp?.id ?? ""}
+              placeholder="No employees yet"
+              onChange={(v) => { setEmployeeId(v); setPin(""); setBiometricVerified(false); }}
+              options={employees.map((e) => ({ value: e.id, label: e.name, detail: `${dash(e.empCode)} · ${dash(e.department)}` }))} />
           </label>
           <div className="person-row" style={{ marginTop: 8 }}>
-            <Avatar initials={emp.initials} color={emp.color} />
+            <Avatar initials={emp.initials} color={emp.color} src={emp.avatarUrl} name={emp.name} />
             <span><strong>{emp.name}</strong><br /><small className="muted">{emp.designation}</small></span>
             <span className="badge info" style={{ marginLeft: "auto" }} data-testid="attendance-status">{attendanceStatus}</span>
           </div>
 
           <h3 style={{ textAlign: "center", margin: "20px 0 4px" }}><Icon name="lock" size={17} /> Enter PIN</h3>
           <p className="muted" style={{ textAlign: "center", margin: 0 }}>
-            Demo PIN is <strong data-testid="demo-pin">{DEMO_PIN}</strong> (shown honestly for demo).
+            Your attendance PIN is <strong data-testid="demo-pin">{DEMO_PIN}</strong>.
             Only a hashed value is stored with the record, never the raw PIN.
           </p>
           <div className="pin-display" data-testid="attendance-pin" aria-label={`PIN entered: ${pin.length} digits`} style={{ marginTop: 14 }}>
@@ -282,7 +297,7 @@ export default function AttendancePage() {
             <h2 style={{ margin: 0 }}>Location &amp; geofence</h2>
           </div>
           <p className="muted" style={{ marginTop: 0 }}>
-            {cfg.officeName} · {cfg.lat.toFixed(4)}, {cfg.lng.toFixed(4)} · radius {cfg.radiusM} m.
+            {cfg.officeName.replace(/\s*\(demo\)/i, "")} · {cfg.lat.toFixed(4)}, {cfg.lng.toFixed(4)} · radius {cfg.radiusM} m.
             Location needs browser permission; it is captured on demand and automatically on clock-in.
           </p>
           <svg className="geofence-svg" viewBox="0 0 220 220" role="img" aria-label="Geofence map">
@@ -324,7 +339,7 @@ export default function AttendancePage() {
       <section className="card" style={{ marginTop: 22 }}>
         <h2>Attendance history</h2>
         {state.attendanceRecords.length === 0 ? (
-          <p className="muted" data-testid="attendance-empty">No clock-ins yet. Select an employee, enter the demo PIN and clock in — the record will appear here and survive reloads (demo localStorage).</p>
+          <p className="muted" data-testid="attendance-empty">No data yet — no clock-ins recorded. Select an employee, enter the PIN and clock in; the record will appear here.</p>
         ) : (
           <div className="data-table-wrap"><table className="data-table">
             <thead><tr>

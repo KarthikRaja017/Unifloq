@@ -5,8 +5,8 @@ import { useAccess } from "@/components/access";
 import { Icon } from "@/components/icons";
 import { Illustration } from "@/components/illustrations";
 import { Avatar, PageHeader, Shell, StatCard } from "@/components/shell";
-import { employees } from "@/lib/demo-data";
-import { useMaster } from "@/lib/master-store";
+import { allEmployees, useMaster } from "@/lib/master-store";
+import { EmptyState, dash } from "@/components/ui";
 import { calculatePayroll, documentNumber, formatINR, formatINRShort } from "@/lib/payroll";
 
 const currentMonth = () => {
@@ -30,17 +30,20 @@ export default function PayrollPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const employees = allEmployees(state);
   const rows = useMemo(
     () => employees.map((emp, index) => {
       const salary = state.salaries[emp.id] ?? { gross: 0, lopDays: 0 };
       return { emp, index, salary, calc: calculatePayroll(salary.gross, salary.lopDays, state.payroll, state.components) };
     }),
-    [state.salaries, state.payroll, state.components],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state],
   );
   const totals = rows.reduce(
     (t, r) => ({ gross: t.gross + r.calc.totalEarnings, deductions: t.deductions + r.calc.totalDeductions, net: t.net + r.calc.net }),
     { gross: 0, deductions: 0, net: 0 },
   );
+  const hasSalaryData = rows.some((r) => r.salary.gross > 0);
   const run = state.payrollRuns.find((r) => r.month === month);
   const status = run ? "Processed" : "Draft";
 
@@ -50,21 +53,21 @@ export default function PayrollPage() {
       headcount: rows.length, totalGross: Math.round(totals.gross),
       totalDeductions: Math.round(totals.deductions), totalNet: Math.round(totals.net),
     });
-    setToast(`Payroll processed for ${monthLabel(month)} — net payout ${formatINRShort(totals.net)} for ${rows.length} employees (demo).`);
+    setToast(`Payroll processed for ${monthLabel(month)} — net payout ${formatINRShort(totals.net)} for ${rows.length} employees.`);
   };
 
   return (
     <Shell>
       <PageHeader
         eyebrow="Payroll & payslips" title="Payroll"
-        text="Edit monthly gross and LOP days — PF, ESI, professional tax and TDS recalculate instantly from Master settings. Demo data; verify statutory figures before any real payout."
+        text="Edit monthly gross and LOP days — PF, ESI, professional tax and TDS recalculate instantly from Master settings. Verify statutory figures before any payout."
         action={
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
             <label className="field" style={{ gap: 4 }}>Payroll month
               <input type="month" data-testid="payroll-month" value={month} onChange={(e) => setMonth(e.target.value || currentMonth())} />
             </label>
-            <button className="button" data-testid="payroll-run" onClick={runPayroll} disabled={!canEditPayroll}
-              title={canEditPayroll ? undefined : "Your role cannot edit payroll"}><Icon name="wallet" size={17} /> Run payroll</button>
+            <button className="button" data-testid="payroll-run" onClick={runPayroll} disabled={!canEditPayroll || !hasSalaryData}
+              title={!canEditPayroll ? "Your role cannot edit payroll" : !hasSalaryData ? "Add salary data first" : undefined}><Icon name="wallet" size={17} /> Run payroll</button>
           </div>
         }
       />
@@ -83,10 +86,16 @@ export default function PayrollPage() {
         </div>
       )}
 
+      {!hasSalaryData && (
+        <div className="note-banner" data-testid="payroll-empty">
+          <Icon name="wallet" size={20} />
+          <span><strong>No salary data yet</strong> — add each employee&apos;s monthly gross below and totals, payslips and invoices will calculate from Master settings.</span>
+        </div>
+      )}
       <section className="stats-grid" aria-label="Payroll totals">
-        <StatCard label="Total earnings" value={formatINRShort(totals.gross)} note={monthLabel(month)} color="#2563eb" icon="wallet" />
-        <StatCard label="Total deductions" value={formatINRShort(totals.deductions)} note="PF · ESI · PT · TDS · LOP" color="#db2777" icon="shield" />
-        <StatCard label="Net payout" value={formatINRShort(totals.net)} note={`${rows.length} employees`} color="#0d9488" icon="check-circle" />
+        <StatCard label="Total earnings" value={hasSalaryData ? formatINRShort(totals.gross) : "—"} note={hasSalaryData ? monthLabel(month) : "No salary data yet"} color="#2563eb" icon="wallet" />
+        <StatCard label="Total deductions" value={hasSalaryData ? formatINRShort(totals.deductions) : "—"} note="PF · ESI · PT · TDS · LOP" color="#db2777" icon="shield" />
+        <StatCard label="Net payout" value={hasSalaryData ? formatINRShort(totals.net) : "—"} note={`${rows.length} employees`} color="#0d9488" icon="check-circle" />
         <StatCard label="Status" value={status} note={run ? `Ran ${new Date(run.ranAt).toLocaleString("en-IN")}` : "Not run yet"} color="#d97706" icon="clock" />
       </section>
 
@@ -98,10 +107,13 @@ export default function PayrollPage() {
             <th className="num">Net pay</th><th className="col-hide">Status</th><th>Payslip</th>
           </tr></thead>
           <tbody>
+            {rows.length === 0 && (
+              <tr><td colSpan={8}><EmptyState compact icon="users" title="No data yet — add employees first" text="Payroll rows appear once people are in the directory." /></td></tr>
+            )}
             {rows.map(({ emp, salary, calc }) => (
               <tr key={emp.id}>
-                <td><div className="person-row"><Avatar initials={emp.initials} color={emp.color} />
-                  <span><strong>{emp.name}</strong><br /><small className="muted">{emp.empCode} · {emp.department}</small></span></div></td>
+                <td><div className="person-row"><Avatar initials={emp.initials} color={emp.color} src={emp.avatarUrl} name={emp.name} />
+                  <span><strong>{emp.name}</strong><br /><small className="muted">{dash(emp.empCode)} · {dash(emp.department)}</small></span></div></td>
                 <td className="num"><input type="number" min={0} data-testid={`salary-gross-${emp.id}`} aria-label={`Monthly gross for ${emp.name}`} disabled={!canEditPayroll}
                   value={salary.gross} onChange={(e) => setSalary(emp.id, { gross: Number(e.target.value) || 0 })} /></td>
                 <td className="num col-hide"><input type="number" min={0} className="small" data-testid={`lop-days-${emp.id}`} aria-label={`LOP days for ${emp.name}`} disabled={!canEditPayroll}
@@ -132,8 +144,10 @@ export default function PayrollPage() {
           <span className="stat-icon" style={{ background: "#db27771f", color: "#db2777" }}><Icon name="file-text" size={22} /></span>
           <h2 style={{ margin: 0 }}>Invoices · {monthLabel(month)}</h2>
         </div>
-        <p className="muted">Invoice documents from this payroll run using Master invoice settings (prefix <strong>{state.invoice.prefix}</strong>, GST <strong>{state.invoice.taxRate}%</strong>). Open a document in invoice mode to print with GST.</p>
-        <div className="data-table-wrap"><table className="data-table">
+        <p className="muted">Invoice documents from this payroll run using Master invoice settings (prefix <strong>{dash(state.invoice.prefix)}</strong>, GST <strong>{state.invoice.taxRate}%</strong>). Open a document in invoice mode to print with GST.</p>
+        {!hasSalaryData
+          ? <EmptyState compact icon="file-text" title="No invoices yet" text="No data yet — invoices are generated once salary data is added above." />
+          : <div className="data-table-wrap"><table className="data-table">
           <thead><tr><th>Invoice no.</th><th>Employee</th><th className="num col-hide">Taxable</th><th className="num col-hide">GST {state.invoice.taxRate}%</th><th className="num">Total</th><th>Document</th></tr></thead>
           <tbody>
             {rows.map(({ emp, index, calc }) => {
@@ -151,9 +165,15 @@ export default function PayrollPage() {
               );
             })}
           </tbody>
-        </table></div>
+        </table></div>}
       </section>
 
+      {state.payrollRuns.length === 0 && (
+        <section className="card" style={{ marginTop: 22 }}>
+          <h2>Payroll run history</h2>
+          <EmptyState compact icon="clock" title="No payroll runs yet" text="Processed runs will be listed here with headcount and net payout." />
+        </section>
+      )}
       {state.payrollRuns.length > 0 && (
         <section className="card" style={{ marginTop: 22 }}>
           <h2>Payroll run history</h2>

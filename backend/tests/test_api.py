@@ -17,6 +17,7 @@ def test_pagination_shape(client, hr_headers):
     body = client.get("/api/v1/employees?page=1&limit=1", headers=hr_headers).get_json()
     assert body["success"] is True and body["limit"] == 1 and body["total"] >= 2 and body["has_next"] is True
 def test_leave_overlap_balance_and_self_approval(client, hr_headers):
+    client.patch("/api/v1/employees/emp-003", json={"leave_balance": 15}, headers=hr_headers)
     payload = {"employee_id": "emp-003", "leave_type": "casual", "start_date": "2026-12-22", "end_date": "2026-12-24"}
     r = client.post("/api/v1/leaves", json=payload, headers=hr_headers); assert r.status_code == 201
     leave_id = r.get_json()["data"]["id"]

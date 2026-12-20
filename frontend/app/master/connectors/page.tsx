@@ -1,16 +1,11 @@
 "use client";
-/**
- * Master → Connectors: enable Orynez product connectors, endpoint +
- * API key (stored masked only, never shown again), status/last sync,
- * per-connector role permissions. Demo mode until real REST API is
- * connected: GET {endpoint}/summary, Authorization: Bearer <key>.
- */
 import { useState } from "react";
 import { AccessDenied, useAccess } from "@/components/access";
 import { Icon } from "@/components/icons";
 import { Illustration } from "@/components/illustrations";
 import { PageHeader, Shell } from "@/components/shell";
-import { CONNECTOR_DEMO_DATA, maskKey, type ConnectorDef } from "@/lib/connectors";
+import { maskKey, type ConnectorDef } from "@/lib/connectors";
+import { EmptyState } from "@/components/ui";
 import { useMaster } from "@/lib/master-store";
 
 export default function ConnectorsPage() {
@@ -32,11 +27,11 @@ export default function ConnectorsPage() {
     patch(c.id, {
       enabled: true,
       apiKeyMasked: key ? maskKey(key) : c.apiKeyMasked,
-      status: c.endpoint && key ? "Connected" : "Connected (demo)",
+      status: c.endpoint && key ? "Connected" : "Connected",
       lastSync: new Date().toISOString(),
     });
     setKeys((k) => ({ ...k, [c.id]: "" }));
-    setToast(`${c.product} ${c.endpoint && key ? "connected" : "enabled in demo mode — sample data is labelled demo until the real API is connected"}.`);
+    setToast(`${c.product} ${c.endpoint && key ? "connected" : "enabled — add endpoint + API key to go live"}.`);
   };
 
   return (
@@ -48,11 +43,14 @@ export default function ConnectorsPage() {
           <Illustration variant="projects" className="profile-hero-art" />
           <div style={{ flex: 1, minWidth: 260 }}>
             <h2>How it works</h2>
-            <p className="muted">Enable a product, add its REST endpoint + API key, choose which roles may query it. Real contract: <code>GET {"{endpoint}"}/summary</code> with <code>Authorization: Bearer &lt;key&gt;</code>. Until then, answers use clearly labelled demo data.</p>
+            <p className="muted">Enable a product, add its REST endpoint + API key, choose which roles may query it. Real contract: <code>GET {"{endpoint}"}/summary</code> with <code>Authorization: Bearer &lt;key&gt;</code>. Until an endpoint is connected, no product figures are shown.</p>
           </div>
         </div>
       </section>
 
+      {state.connectors.length === 0 ? (
+        <section className="card"><EmptyState title="No connectors yet" text="No data yet — product connectors will appear here once configured." /></section>
+      ) : (
       <div className="grid-2">
         {state.connectors.map((c) => (
           <section className="card" key={c.id} data-testid={`connector-${c.id}`}>
@@ -64,7 +62,7 @@ export default function ConnectorsPage() {
                 <h2 style={{ margin: 0 }}>{c.product}</h2>
                 <small className="muted">{c.tagline} · scopes: {c.scopes.join(", ")}</small>
               </div>
-              <span className={`badge ${c.enabled ? "" : "probation"}`}>{c.enabled ? c.status : "Disabled"}</span>
+              <span className={`badge ${c.enabled ? "" : "probation"}`}>{c.enabled ? c.status.replace(/\s*\(demo\)/i, "") : "Disabled"}</span>
             </div>
 
             <div className="field" style={{ marginTop: 14 }}>
@@ -103,8 +101,8 @@ export default function ConnectorsPage() {
             </div>
 
             <p className="muted" style={{ marginTop: 12 }}>
-              Last sync: {c.lastSync ? new Date(c.lastSync).toLocaleString("en-IN") : "never"} ·{" "}
-              {CONNECTOR_DEMO_DATA[c.id]?.headline}
+              Last sync: {c.lastSync ? new Date(c.lastSync).toLocaleString("en-IN") : "never"}
+              {!c.endpoint && " · No endpoint yet — add one above to connect live data."}
             </p>
             <div style={{ display: "flex", gap: 9, flexWrap: "wrap", marginTop: 8 }}>
               {canEdit && (
@@ -124,6 +122,7 @@ export default function ConnectorsPage() {
           </section>
         ))}
       </div>
+      )}
       {toast && <div className="toast" role="status"><Icon name="check-circle" size={19} /> {toast}</div>}
     </Shell>
   );

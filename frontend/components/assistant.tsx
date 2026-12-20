@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAccess } from "./access";
+import { Avatar } from "./shell";
 import { Icon } from "./icons";
 import { Illustration } from "./illustrations";
 import { allEmployees, useMaster, type MasterState } from "@/lib/master-store";
@@ -187,6 +188,11 @@ export function Assistant() {
       <div className="assistant-messages" ref={scrollRef} data-testid="assistant-messages">
         {messages.map((m) => (
           <div key={m.id} className={`assistant-msg ${m.from}`}>
+            {m.from === "user" && me && (
+              <span className="assistant-user-avatar">
+                <Avatar initials={me.initials} color={me.color} src={me.avatarUrl} name={me.name} />
+              </span>
+            )}
             <div className="assistant-bubble">
               {m.text.split("\n").map((line, i) => <p key={i}>{line}</p>)}
               {m.card && (

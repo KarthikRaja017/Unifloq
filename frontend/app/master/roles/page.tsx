@@ -10,8 +10,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAccess } from "@/components/access";
 import { Icon } from "@/components/icons";
 import { Avatar, PageHeader, Shell } from "@/components/shell";
-import { employees } from "@/lib/demo-data";
-import { useMaster, type RoleDef } from "@/lib/master-store";
+import { allEmployees, useMaster, type RoleDef } from "@/lib/master-store";
+import { Dropdown, EmptyState, dash } from "@/components/ui";
 import {
   ACTIONS,
   PAGES,
@@ -37,7 +37,8 @@ export default function RolesPage() {
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newColour, setNewColour] = useState<string>(ROLE_COLOURS[1]);
-  const [assignEmployeeId, setAssignEmployeeId] = useState(employees[0].id);
+  const employees = allEmployees(state);
+  const [assignEmployeeId, setAssignEmployeeId] = useState("emp-001");
   // Local drafts for the selected custom role's name/description,
   // committed on blur (matrix/colour/assignment save instantly).
   const [draftName, setDraftName] = useState("");
@@ -189,7 +190,7 @@ export default function RolesPage() {
       <PageHeader
         eyebrow="Master settings"
         title="Roles & permissions"
-        text="Build roles page by page — view, create, edit, delete, approve and export. Changes save instantly (demo localStorage) and the View as preview shows exactly what each role can reach."
+        text="Build roles page by page — view, create, edit, delete, approve and export. Changes save instantly and the View as preview shows exactly what each role can reach."
         action={<Link className="button secondary" href="/master"><Icon name="arrow-left" size={16} /> Master settings</Link>}
       />
 
@@ -285,11 +286,12 @@ export default function RolesPage() {
           </div>
           <p className="muted">Pick an employee, then toggle their roles. Assignments save instantly.</p>
           <label className="field">Employee
-            <select data-testid="assign-employee" value={assignEmployeeId}
-              onChange={(e) => setAssignEmployeeId(e.target.value)}>
-              {employees.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.empCode} · {e.department}</option>)}
-            </select>
+            <Dropdown testId="assign-employee" ariaLabel="Employee" value={assignEmployeeId}
+              placeholder="No employees yet" disabled={employees.length === 0}
+              onChange={setAssignEmployeeId}
+              options={employees.map((e) => ({ value: e.id, label: e.name, detail: `${dash(e.empCode)} · ${dash(e.department)}` }))} />
           </label>
+          {employees.length === 0 && <EmptyState compact icon="users" title="No data yet — add employees first" text="Role assignments appear once people are in the directory." />}
           <div className="chip-toggle-row" role="group" aria-label="Roles for selected employee">
             {roles.map((role) => {
               const active = assignedIds.includes(role.id);
@@ -312,8 +314,8 @@ export default function RolesPage() {
                 .map((id) => roles.find((r) => r.id === id)).filter(Boolean) as RoleDef[];
               return (
                 <div className="assign-row" key={e.id}>
-                  <Avatar initials={e.initials} color={e.color} />
-                  <span className="assign-name"><strong>{e.name}</strong><small className="muted">{e.designation}</small></span>
+                  <Avatar initials={e.initials} color={e.color} src={e.avatarUrl} name={e.name} />
+                  <span className="assign-name"><strong>{e.name}</strong><small className="muted">{dash(e.designation)}</small></span>
                   <span className="role-chip-row">
                     {empRoles.length ? empRoles.map((r) => (
                       <span key={r.id} className="role-chip" style={{ background: `${r.colour}1f`, color: r.colour }}>

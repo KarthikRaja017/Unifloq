@@ -6,6 +6,18 @@ from app.services.payroll import amount_in_words, compute_payroll, invoice_total
 from app.services.pin import hash_pin, verify_pin
 
 ADMIN = {"X-Actor-Id": "emp-001", "X-Actor-Role": "admin"}
+
+import pytest
+@pytest.fixture(autouse=True)
+def _setup(client):
+    # No seeded demo data: configure office, PIN and salary via real APIs.
+    client.put("/api/v1/master", headers=ADMIN, json={"attendance": {
+        "office_name": "Test Office", "office_lat": 13.0827, "office_lng": 80.2707}})
+    client.put("/api/v1/employees/emp-003/pin",
+               headers={"X-Actor-Id": "emp-003", "X-Actor-Role": "employee"},
+               json={"pin": "1234"})
+    client.put("/api/v1/employees/emp-003/salary", headers=ADMIN,
+               json={"gross_monthly": 100000, "effective_from": "2026-12-01"})
 EMPLOYEE = {"X-Actor-Id": "emp-003", "X-Actor-Role": "employee"}
 OFFICE = {"lat": 13.0827, "lng": 80.2707}          # master default office
 FAR = {"lat": 13.0900, "lng": 80.2707}             # ~812 m north of office

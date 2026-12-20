@@ -2,21 +2,15 @@
 import "@/components/work.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Shell } from "@/components/shell";
+import { useMaster } from "@/lib/master-store";
 import { Icon } from "@/components/icons";
 import { useAccess } from "@/components/access";
-import { employees } from "@/lib/demo-data";
 import {
-  ME_ID, PROJECT_COLORS, employeeById, presenceOf, uid, useWorkStore,
+  ME_ID, PROJECT_COLORS, employeeById, uid, useWorkStore,
   type Channel, type Message,
 } from "@/lib/work-store";
 
 const QUICK_REACTIONS = ["👍", "🎉", "🔥", "❤️"];
-const SIMULATED_REPLIES = [
-  "Got it — noted, thanks!",
-  "On it. Will update here shortly.",
-  "Sounds good, let me check and confirm.",
-  "Thanks for flagging — picking this up now.",
-];
 
 const fmtTime = (ts: number) => {
   const d = new Date(ts);
@@ -26,12 +20,23 @@ const fmtTime = (ts: number) => {
   return today ? time : yesterday ? `Yesterday ${time}` : `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} ${time}`;
 };
 
-function Avatar({ id, presence = false }: { id: string; presence?: boolean }) {
+function Avatar({ id }: { id: string }) {
   const e = employeeById(id);
+  const { state: masterState } = useMaster();
+  const src = masterState.profileImages[id];
+  if (src) {
+    return (
+      <span className="wk-avatar has-image" style={{ background: e?.color ?? "#94a3b8" }}
+        title={e ? `${e.name} — ${e.designation}` : "Unknown"} data-testid="avatar-image">
+        {/* eslint-disable-next-line @next/next/no-img-element -- data URL avatar */}
+        <img src={src} alt={e ? `${e.name} profile photo` : "Profile photo"} />
+      </span>
+    );
+  }
   return (
-    <span className="wk-avatar" style={{ background: e.color }} title={`${e.name} — ${e.designation}`}>
-      {e.initials}
-      {presence && <i className={`wk-presence ${presenceOf(id)}`} aria-label={presenceOf(id)} />}
+    <span className="wk-avatar" style={{ background: e?.color ?? "#94a3b8" }}
+      title={e ? `${e.name} — ${e.designation}` : "Unknown"}>
+      {e?.initials ?? "—"}
     </span>
   );
 }
@@ -51,10 +56,8 @@ export default function ChatPage() {
   const [search, setSearch] = useState("");
   const [showChannelForm, setShowChannelForm] = useState(false);
   const [channelName, setChannelName] = useState("");
-  const [typing, setTyping] = useState<string | null>(null);
   const timers = useRef<number[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const replyIndex = useRef(0);
 
   useEffect(() => () => { timers.current.forEach((t) => window.clearTimeout(t)); }, []);
 
@@ -77,7 +80,7 @@ export default function ChatPage() {
     const q = search.trim().toLowerCase();
     if (!q) return null;
     return state.messages
-      .filter((m) => m.text.toLowerCase().includes(q) || employeeById(m.authorId).name.toLowerCase().includes(q))
+      .filter((m) => m.text.toLowerCase().includes(q) || (employeeById(m.authorId)?.name ?? "").toLowerCase().includes(q))
       .sort((a, b) => b.ts - a.ts)
       .slice(0, 30);
   }, [search, state.messages]);
@@ -94,28 +97,6 @@ export default function ChatPage() {
     update((s) => (s.unread[id] ? { ...s, unread: { ...s.unread, [id]: 0 } } : s));
   };
 
-  /** Honest demo: a clearly-labelled simulated reply, not real-time chat. */
-  const simulateReply = (channel: Channel) => {
-    const others = employees.filter((e) => e.id !== ME_ID);
-    const author = channel.kind === "dm" && channel.memberId
-      ? employeeById(channel.memberId)
-      : others[replyIndex.current % others.length];
-    const text = SIMULATED_REPLIES[replyIndex.current % SIMULATED_REPLIES.length];
-    replyIndex.current += 1;
-    timers.current.push(window.setTimeout(() => setTyping(`${author.name} is typing… (simulated demo reply)`), 900));
-    timers.current.push(window.setTimeout(() => {
-      setTyping(null);
-      update((s) => ({
-        ...s,
-        messages: [...s.messages, {
-          id: uid("msg"), channelId: channel.id, authorId: author.id, text,
-          ts: Date.now(), pinned: false, reactions: {},
-        }],
-        unread: channel.id === activeId ? s.unread : { ...s.unread, [channel.id]: (s.unread[channel.id] ?? 0) + 1 },
-      }));
-    }, 2600));
-  };
-
   const send = () => {
     const text = draft.trim();
     if (!text || !active || !canCreate) return;
@@ -127,7 +108,6 @@ export default function ChatPage() {
       }],
     }));
     setDraft("");
-    simulateReply(active);
   };
 
   const sendThreadReply = () => {
@@ -191,11 +171,11 @@ export default function ChatPage() {
     const author = employeeById(m.authorId);
     const replies = repliesOf(m.id);
     return (
-      <div key={m.id} className="wk-msg" data-testid={`message-${m.id}`}>
-        <Avatar id={m.authorId} presence />
+      <div key={m.id} className={`wk-msg${m.authorId === ME_ID ? " own" : ""}`} data-testid={`message-${m.id}`}>
+        <Avatar id={m.authorId} />
         <div className="wk-msg-body">
           <div className="wk-msg-head">
-            <strong>{m.authorId === ME_ID ? `${author.name} (you)` : author.name}</strong>
+            <strong>{m.authorId === ME_ID ? `${author?.name ?? "You"} (you)` : author?.name ?? "Unknown"}</strong>
             <time>{fmtTime(m.ts)}</time>
             {m.pinned && <span className="wk-badge" style={{ background: "#fef3c7", color: "#92400e" }}>Pinned</span>}
           </div>
@@ -204,7 +184,7 @@ export default function ChatPage() {
             {Object.entries(m.reactions).map(([emoji, who]) => (
               <button key={emoji} type="button" data-testid={`reaction-${m.id}-${emoji}`}
                 className={`wk-react${who.includes(ME_ID) ? " mine" : ""}`}
-                title={who.map((id) => employeeById(id).name).join(", ")}
+                title={who.map((id) => employeeById(id)?.name ?? id).join(", ")}
                 aria-pressed={who.includes(ME_ID)} disabled={!canCreate}
                 onClick={() => toggleReaction(m, emoji)}>
                 {emoji} {who.length}
@@ -246,7 +226,7 @@ export default function ChatPage() {
         className={`wk-chan${active?.id === c.id ? " active" : ""}`} onClick={() => openChannel(c.id)}>
         {c.kind === "channel"
           ? <span className="wk-chan-hash" style={{ background: c.color }}>#</span>
-          : c.memberId && <Avatar id={c.memberId} presence />}
+          : c.memberId && <Avatar id={c.memberId} />}
         <span className="wk-chan-name">
           {c.kind === "channel" ? `#${c.name}` : c.name}
           <small>{last ? last.text : c.topic}</small>
@@ -263,10 +243,9 @@ export default function ChatPage() {
           <div>
             <p className="eyebrow">Module 4 · Team chat</p>
             <h1><span className="wk-head-icon" style={{ background: "linear-gradient(135deg,#2563eb,#db2777)" }}><Icon name="message" size={20} /></span>Team Chat</h1>
-            <p>Channels and direct messages for Orynez. Demo only — messages persist in this browser; there is no real-time sync or Socket.io connection yet, and replies are simulated.</p>
+            <p>Channels and direct messages for Orynez.</p>
           </div>
           <div className="wk-head-actions">
-            <span className="wk-demo">Demo data · saved in this browser only</span>
             {canCreate && (
               <button className="wk-btn" data-testid="channel-new" onClick={() => setShowChannelForm(!showChannelForm)}>
                 <Icon name="plus" size={16} /> New channel</button>
@@ -307,13 +286,30 @@ export default function ChatPage() {
               <p className="wk-chat-label">Channels
                 {canCreate && <button className="wk-tool-btn" aria-label="Create channel" onClick={() => setShowChannelForm(true)}><Icon name="plus" size={13} /></button>}
               </p>
-              {channelList.map(channelButton)}
+              {channelList.length === 0
+                ? <p className="wk-chan-empty">No channels yet{canCreate ? " — create the first one above." : "."}</p>
+                : channelList.map(channelButton)}
               <p className="wk-chat-label">Direct messages</p>
-              {dmList.map(channelButton)}
+              {dmList.length === 0
+                ? <p className="wk-chan-empty">No direct messages yet.</p>
+                : dmList.map(channelButton)}
             </div>
           </aside>
 
           <div className="wk-chat-main">
+            {!active && (
+              <div className="wk-chat-none">
+                <div className="wk-empty">
+                  <h3>No conversations yet</h3>
+                  <p>No data yet — {canCreate ? "create a channel to start the conversation." : "channels will appear here once created."}</p>
+                  {canCreate && (
+                    <button className="wk-btn" onClick={() => setShowChannelForm(true)}>
+                      <Icon name="plus" size={15} /> New channel
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {active && (
               <>
                 <div className="wk-chat-top">
@@ -321,14 +317,11 @@ export default function ChatPage() {
                     <Icon name="arrow-left" size={16} /></button>
                   {active.kind === "channel"
                     ? <span className="wk-chan-hash" style={{ background: active.color }}>#</span>
-                    : active.memberId && <Avatar id={active.memberId} presence />}
+                    : active.memberId && <Avatar id={active.memberId} />}
                   <div style={{ minWidth: 0 }}>
                     <h2>{active.kind === "channel" ? `#${active.name}` : active.name}</h2>
-                    <p>{active.kind === "dm" && active.memberId
-                      ? `${active.topic} · ${presenceOf(active.memberId)} (demo presence)`
-                      : active.topic}</p>
+                    <p>{active.topic || "—"}</p>
                   </div>
-                  <span className="wk-demo" style={{ marginLeft: "auto" }}>Demo · not real-time</span>
                 </div>
 
                 {pinned.length > 0 && !searchResults && (
@@ -358,14 +351,13 @@ export default function ChatPage() {
                           })}
                         </>
                   ) : convoMessages.length === 0 ? (
-                    <div className="wk-empty">
+                    <div className="wk-empty" data-testid="chat-empty">
                       <h3>No messages yet</h3>
-                      <p>{canCreate ? "Send the first message below." : "Messages will appear here."}</p>
+                      <p>{canCreate ? "No data yet — send the first message below." : "Messages will appear here."}</p>
                     </div>
                   ) : convoMessages.map((m) => renderMessage(m))}
                 </div>
 
-                <div className="wk-typing" aria-live="polite">{typing ?? ""}</div>
                 <form className="wk-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
                   <textarea data-testid="chat-input" rows={1} value={draft} disabled={!canCreate}
                     placeholder={canCreate ? `Message ${active.kind === "channel" ? `#${active.name}` : active.name}… (Enter to send)` : "Read-only for your role"}
@@ -404,9 +396,6 @@ export default function ChatPage() {
             </aside>
           )}
         </section>
-        <p className="wk-muted" style={{ marginTop: 10 }}>
-          Presence dots and replies are simulated for this demo. Production chat will run on Socket.io with the Flask API — nothing here leaves this browser.
-        </p>
       </div>
     </Shell>
   );

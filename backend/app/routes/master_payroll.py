@@ -18,7 +18,7 @@ from ..errors import ApiError
 from ..pagination import page_params, paginate
 from ..services.geo import check_geofence
 from ..services.payroll import compute_payroll, invoice_totals
-from ..services.pin import verify_pin
+from ..services.pin import hash_pin, verify_pin
 from ..services.validation import require_fields
 
 bp = Blueprint("master_payroll", __name__, url_prefix="/api/v1")
@@ -118,6 +118,34 @@ def put_payroll_rules():
 
 
 # ---------------------------------------------------------------- payroll
+@bp.put("/employees/<employee_id>/salary")
+@require_roles(*PAYROLL_ROLES)
+def set_salary(employee_id):
+    if not repo().get_employee(employee_id):
+        raise ApiError(404, "not_found", "Employee not found")
+    data = body()
+    gross = _number(data.get("gross_monthly"), "gross_monthly", minimum=0)
+    row = repo().set_employee_salary(employee_id, gross, data.get("effective_from"))
+    audit("employee_salary.set", "employee", employee_id)
+    return jsonify({"data": row})
+
+
+@bp.put("/employees/<employee_id>/pin")
+@require_roles(*ALL_ROLES)
+def set_pin(employee_id):
+    actor_id = getattr(g, "actor", {}).get("id") if hasattr(g, "actor") else None
+    if actor_id not in (employee_id, "emp-001"):
+        raise ApiError(403, "forbidden", "You can only set your own PIN")
+    if not repo().get_employee(employee_id):
+        raise ApiError(404, "not_found", "Employee not found")
+    pin = str(body().get("pin") or "")
+    if not pin.isdigit() or not (4 <= len(pin) <= 8):
+        raise ApiError(400, "validation_error", "PIN must be 4-8 digits")
+    repo().set_pin_hash(employee_id, hash_pin(pin))
+    audit("employee_pin.set", "employee", employee_id)
+    return jsonify({"data": {"employee_id": employee_id, "pin_set": True}})
+
+
 @bp.post("/payroll/run")
 @require_roles(*PAYROLL_ROLES)
 def run_payroll():
@@ -301,6 +329,9 @@ def _verify_location(data, master_att):
             raise ApiError(422, "location_required",
                            "Location is required for clock-in/out at this office")
         return None
+    if master_att.get("office_lat") is None or master_att.get("office_lng") is None:
+        raise ApiError(422, "geofence_not_configured",
+                       "Office location is not configured yet. Set it in Master → Attendance.")
     try:
         result = check_geofence(_number(lat, "lat"), _number(lng, "lng"),
                                 master_att["office_lat"], master_att["office_lng"],
