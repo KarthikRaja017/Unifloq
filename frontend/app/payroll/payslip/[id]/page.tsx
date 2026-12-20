@@ -4,8 +4,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Icon } from "@/components/icons";
 import { PageHeader, Shell } from "@/components/shell";
-import { employees } from "@/lib/demo-data";
-import { useMaster } from "@/lib/master-store";
+import { allEmployees, useMaster } from "@/lib/master-store";
 import { amountInWords, calculatePayroll, documentNumber, formatINR } from "@/lib/payroll";
 
 function PayslipDocument() {
@@ -19,8 +18,9 @@ function PayslipDocument() {
     ? new Date(y, mo - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })
     : new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 
-  const index = employees.findIndex((e) => e.id === params.id);
-  const emp = employees[index];
+  const directory = allEmployees(state);
+  const index = directory.findIndex((e) => e.id === params.id);
+  const emp = directory[index];
   if (!emp) {
     return (
       <Shell>
