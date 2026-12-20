@@ -1,5 +1,5 @@
 /**
- * Role-based access control definitions (frontend demo).
+ * Role-based access control definitions (frontend).
  *
  * A role grants, per page, any of: view / create / edit / delete /
  * approve / export. Granting any non-view action implies view

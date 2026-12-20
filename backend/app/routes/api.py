@@ -55,7 +55,7 @@ def update_employee(employee_id):
     existing = repo().get_employee(employee_id)
     if not existing: raise ApiError(404, "not_found", "Employee not found")
     data = {**existing, **body()}; validate_employee(data, repo().list_employees(), current_id=employee_id)
-    allowed = {k: data.get(k) for k in ["emp_code", "name", "email", "department_id", "designation", "manager_id", "phone", "location", "status", "joined_on"]}
+    allowed = {k: data.get(k) for k in ["emp_code", "name", "email", "department_id", "designation", "manager_id", "phone", "location", "status", "joined_on", "leave_balance"]}
     old, row = repo().update_employee(employee_id, allowed); audit("update", "employee", employee_id, old=old, new=row)
     return jsonify(success=True, data=row)
 @bp.get("/attendance")

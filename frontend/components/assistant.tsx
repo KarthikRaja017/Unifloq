@@ -5,9 +5,10 @@
  * Voice input uses browser SpeechRecognition when available.
  */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAccess } from "./access";
+import { Avatar } from "./shell";
 import { Icon } from "./icons";
 import { Illustration } from "./illustrations";
 import { allEmployees, useMaster, type MasterState } from "@/lib/master-store";
@@ -35,6 +36,7 @@ let msgId = 1;
 
 export function Assistant() {
   const router = useRouter();
+  const pathname = usePathname();
   const { state, update, addPayrollRun } = useMaster();
   const { can, role, isViewAs } = useAccess();
   const [open, setOpen] = useState(false);
@@ -161,6 +163,10 @@ export function Assistant() {
     rec.start();
   };
 
+  // Team Chat has its own full-height composer bottom-right; the FAB/panel
+  // would cover its Send button, so the assistant steps aside there.
+  if (pathname === "/chat") return null;
+
   if (!open) {
     return (
       <button className="assistant-fab" data-testid="assistant-open" onClick={() => setOpen(true)}
@@ -187,6 +193,11 @@ export function Assistant() {
       <div className="assistant-messages" ref={scrollRef} data-testid="assistant-messages">
         {messages.map((m) => (
           <div key={m.id} className={`assistant-msg ${m.from}`}>
+            {m.from === "user" && me && (
+              <span className="assistant-user-avatar">
+                <Avatar initials={me.initials} color={me.color} src={me.avatarUrl} name={me.name} />
+              </span>
+            )}
             <div className="assistant-bubble">
               {m.text.split("\n").map((line, i) => <p key={i}>{line}</p>)}
               {m.card && (

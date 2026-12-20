@@ -1,8 +1,10 @@
 /**
- * Orynez product connectors. Demo mode: sample metrics are clearly
- * labelled until a real REST endpoint + API key is connected in
- * Master → Connectors. Real integration contract: GET {endpoint}/summary
- * with Authorization: Bearer <key> returning { metrics: {...} }.
+ * Orynez product connectors. Product definitions and data scopes only —
+ * every connector starts disconnected and there are no sample/KPI
+ * numbers anywhere: a product shows data only after a real REST
+ * endpoint + API key is connected in Master → Connectors.
+ * Real integration contract: GET {endpoint}/summary with
+ * Authorization: Bearer <key> returning { metrics: {...} }.
  * Keys are stored masked only — never shown in chat or UI after entry.
  */
 export interface ConnectorDef {
@@ -13,7 +15,7 @@ export interface ConnectorDef {
   enabled: boolean;
   endpoint: string;
   apiKeyMasked: string;
-  status: "Connected (demo)" | "Not connected" | "Connected";
+  status: "Connected" | "Not connected" | "Connected";
   lastSync: string | null;
   allowedRoleIds: string[];
   scopes: string[];
@@ -30,45 +32,39 @@ export const CONNECTOR_PRODUCTS: Omit<ConnectorDef, "enabled" | "endpoint" | "ap
   { id: "unifloq", product: "Unifloq", tagline: "This platform (internal)", colour: "#0891b2", scopes: ["employees", "payroll"] },
 ];
 
+/** All connectors start disconnected — no endpoint, no key, no data. */
 export function defaultConnectors(): ConnectorDef[] {
   return CONNECTOR_PRODUCTS.map((p) => ({
     ...p,
-    enabled: p.id === "unifloq",
+    enabled: false,
     endpoint: "",
     apiKeyMasked: "",
-    status: p.id === "unifloq" ? "Connected (demo)" : "Not connected",
+    status: "Not connected",
     lastSync: null,
     allowedRoleIds: ["super-admin"],
   }));
 }
 
-/** DEMO sample metrics — labelled demo until real API is connected. */
-export const CONNECTOR_DEMO_DATA: Record<string, { headline: string; rows: [string, string][] }> = {
-  easybillz: {
-    headline: "EasyBillz today (demo data): 463 orders in demo set, revenue ₹48,250 today.",
-    rows: [["Orders today", "127 (demo)"], ["Revenue today", "₹48,250 (demo)"], ["Active restaurants", "12 (demo)"]],
-  },
-  trivon: {
-    headline: "Trivon (demo data): Sunrise PG 15 of 18 beds occupied (83%).",
-    rows: [["Occupancy", "83% (demo)"], ["Residents", "15 (demo)"], ["Vacant beds", "3 (demo)"]],
-  },
-  nahiq: {
-    headline: "NahiQ (demo data): 38 restaurants onboarded, 214 pickup orders this week.",
-    rows: [["Restaurants", "38 (demo)"], ["Orders this week", "214 (demo)"], ["Avg pickup wait", "6 min (demo)"]],
-  },
-  rivaa: {
-    headline: "Rivaa (demo data): 26 appointments today, revenue ₹31,400.",
-    rows: [["Appointments today", "26 (demo)"], ["Revenue today", "₹31,400 (demo)"]],
-  },
-  learn: {
-    headline: "ORYNEZ LEARN (demo data): 1,240 students, 18 courses.",
-    rows: [["Students", "1,240 (demo)"], ["Courses", "18 (demo)"], ["Certificates issued", "312 (demo)"]],
-  },
-  unifloq: {
-    headline: "Unifloq internal data is live in this workspace.",
-    rows: [["Source", "This app"]],
-  },
-};
+/**
+ * Honest empty state per product: no KPI numbers exist until the real
+ * API is connected, so rows are empty and the headline says so.
+ */
+export const CONNECTOR_EMPTY_DATA: Record<string, { headline: string; rows: [string, string][] }> =
+  Object.fromEntries(
+    CONNECTOR_PRODUCTS.map((p): [string, { headline: string; rows: [string, string][] }] => [
+      p.id,
+      {
+        headline: `${p.product} is not connected yet — no data to show. Connect its API in Master → Connectors.`,
+        rows: [],
+      },
+    ]),
+  );
+
+/**
+ * Back-compat alias for existing pages. Despite the name this carries
+ * NO demo numbers — it is the empty state above.
+ */
+export const CONNECTOR_DEMO_DATA = CONNECTOR_EMPTY_DATA;
 
 export function maskKey(key: string): string {
   const k = key.trim();

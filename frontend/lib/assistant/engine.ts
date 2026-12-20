@@ -9,7 +9,7 @@ import type { Employee } from "../demo-data";
 import type { LeaveRequestRecord, MasterState } from "../master-store";
 import { calculatePayroll } from "../payroll";
 import { PAGES, type ActionId, type PageId } from "../rbac";
-import { CONNECTOR_DEMO_DATA } from "../connectors";
+import { CONNECTOR_EMPTY_DATA } from "../connectors";
 
 export interface AssistantContext {
   state: MasterState;
@@ -78,6 +78,7 @@ const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct"
 export const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const fmtDate = (isoDate: string) => {
+  if (!isoDate) return "—";
   const d = new Date(`${isoDate}T00:00:00`);
   return Number.isNaN(d.getTime()) ? isoDate : `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 };
@@ -150,6 +151,8 @@ export function parseDateRange(text: string, today: Date): { from: string; to: s
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").trim();
+/** Unknown/unrecorded fields display as an em dash, never invented. */
+const orDash = (v: string) => (v && v.trim() ? v : "—");
 const has = (t: string, ...words: string[]) => words.some((w) => t.includes(w));
 
 function findEmployee(text: string, ctx: AssistantContext): Employee | undefined {
@@ -211,8 +214,9 @@ function leaveConfirm(ctx: AssistantContext, slots: Record<string, string>): Ass
     r.employeeId === ctx.me.id && r.status !== "Rejected" && slots.from <= r.to && slots.to >= r.from);
   const warnings: string[] = [];
   if (overlap) warnings.push(`⚠️ Overlaps ${overlap.id} (${overlap.dates}, ${overlap.status}).`);
-  if (slots.type !== "Loss of pay" && days > balance) warnings.push(`⚠️ Only ${balance} day(s) balance — this needs ${days}. Consider Loss of pay for the extra.`);
-  const id = `LV-${1043 + ctx.state.leaveRequests.length}`;
+  if (slots.type !== "Loss of pay" && balance === 0) warnings.push("⚠️ No leave balance recorded yet — the approver will need to confirm your entitlement.");
+  else if (slots.type !== "Loss of pay" && days > balance) warnings.push(`⚠️ Only ${balance} day(s) balance — this needs ${days}. Consider Loss of pay for the extra.`);
+  const id = `LV-${1001 + ctx.state.leaveRequests.length}`;
   const leave: LeaveRequestRecord = {
     id, employeeId: ctx.me.id, employee: ctx.me.name, type: slots.type,
     from: slots.from, to: slots.to,
@@ -220,7 +224,7 @@ function leaveConfirm(ctx: AssistantContext, slots: Record<string, string>): Ass
     days, status: "Pending", reason: slots.reason, color: ctx.me.color,
   };
   return {
-    text: `Here's your leave request. Balance ${balance} → ${Math.max(0, balance - days)} day(s) if approved.${warnings.length ? `\n${warnings.join("\n")}` : ""}\nConfirm to submit?`,
+    text: `Here's your leave request. ${balance > 0 ? `Balance ${balance} → ${Math.max(0, balance - days)} day(s) if approved.` : "No leave balance recorded yet."}${warnings.length ? `\n${warnings.join("\n")}` : ""}\nConfirm to submit?`,
     card: {
       kind: "confirm", title: `Leave request ${id}`,
       rows: [["Type", slots.type], ["Dates", leave.dates], ["Days", String(days)], ["Reason", slots.reason], ["Status", "Pending approval"]],
@@ -290,8 +294,8 @@ function continueFlow(text: string, ctx: AssistantContext, session: AssistantSes
       empCode: `ORY-${String(ctx.employees.length + 1).padStart(3, "0")}`,
       name: slots.name, role: slots.designation, designation: slots.designation,
       department: slots.department, email: slots.email, phone: slots.phone,
-      location: "Chennai", status: "Probation", joined: slots.joined,
-      manager: ctx.me.name, attendance: 100, leaveBalance: 12,
+      location: "", status: "Probation", joined: slots.joined,
+      manager: "", attendance: 0, leaveBalance: 0,
       color: "#2563eb", initials,
     };
     return reply({
@@ -349,7 +353,7 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
   }
   if (has(t, "help", "what can you do", "commands")) {
     return done({
-      text: "Try:\n• “Apply casual leave tomorrow for family function”\n• “Leave from 24 to 26 Dec”\n• “My leave balance” / “Who is on leave today?”\n• “Attendance today” / “Clock in”\n• “Add employee” (I'll fill the form by chat)\n• “Satheesh phone number” / “Engineering headcount”\n• “My payslip” / “Payroll net for Mythu”\n• “Pending approvals” / “Approve LV-1042”\n• “Set invoice prefix to ORY-INV” (admin)\n• “Open payroll” / “Holidays” / “Add note: …”",
+      text: "Try:\n• “Apply casual leave tomorrow for family function”\n• “Leave from 24 to 26 Dec”\n• “My leave balance” / “Who is on leave today?”\n• “Attendance today” / “Clock in”\n• “Add employee” (I'll fill the form by chat)\n• “Satheesh phone number” / “Engineering headcount”\n• “My payslip” / “Payroll net for Mythu”\n• “Pending approvals” / “Approve <request ID>”\n• “Set invoice prefix to ORY-INV” (admin)\n• “Open payroll” / “Holidays” / “Add note: …”",
       quickReplies: QUICK_ACTIONS.slice(0, 5),
     });
   }
@@ -380,11 +384,15 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
         return done({ text: `🔒 Your ${ctx.roleName} role can access ${connector.product}, but not its ${wanted} data scope. Ask a Super Admin to grant it in Connected Apps.`, quickReplies: ["Help"] });
       }
     }
-    const demo = CONNECTOR_DEMO_DATA[connector.id];
+    // Enabled but no live figures are available to the assistant yet:
+    // never invent KPI numbers for a product.
+    const empty = CONNECTOR_EMPTY_DATA[connector.id];
     return done({
-      text: demo.headline + (connector.status.includes("demo") ? " Connect the real API in Master → Connectors for live numbers." : ""),
-      card: { kind: "info", title: `${connector.product} · ${connector.status}`, rows: demo.rows },
-      quickReplies: ["EasyBillz revenue today", "Trivon occupancy", "Help"],
+      text: connector.status === "Connected" && connector.endpoint
+        ? `${connector.product} is connected, but I can't fetch live numbers in chat yet — open Connected Apps for its data. No figures are shown until then.`
+        : `${empty?.headline ?? `${connector.product} is not connected yet — no data to show.`} It's enabled, but no live API data is available yet.`,
+      card: { kind: "info", title: `${connector.product} · ${connector.status}`, rows: [["Status", connector.status], ["Live data", "Not available yet"]] },
+      quickReplies: ["Help"],
     });
   }
 
@@ -411,7 +419,7 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
     const reason = reasonIn(text); if (reason && !/leave/i.test(reason)) slots.reason = reason;
     const flowSession: AssistantSession = { flow: { kind: "leave", slots }, turns: session.turns };
     // Ask first missing slot without consuming this message as an answer.
-    if (!slots.type) return done({ text: `Sure — I'll apply leave for you. Balance: ${ctx.me.leaveBalance} day(s). Which leave type?`, quickReplies: ctx.state.leaveTypes.map((l) => l.name), session: flowSession });
+    if (!slots.type) return done({ text: `Sure — I'll apply leave for you. ${ctx.me.leaveBalance > 0 ? `Balance: ${ctx.me.leaveBalance} day(s).` : "No leave balance recorded yet."} Which leave type?`, quickReplies: ctx.state.leaveTypes.map((l) => l.name), session: flowSession });
     if (!slots.from) return done({ text: `${slots.type}, noted. Which date(s)? Try “tomorrow” or “24 to 26 Dec”.`, quickReplies: ["Tomorrow", "Next Monday"], session: flowSession });
     if (!slots.reason) return done({ text: `${slots.type}, ${fmtDate(slots.from)}${slots.to !== slots.from ? ` – ${fmtDate(slots.to)}` : ""}. What's the reason?`, session: flowSession });
     return done(leaveConfirm(ctx, slots));
@@ -422,8 +430,10 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
     const emp = findEmployee(text, ctx) ?? ctx.me;
     const used = ctx.state.leaveRequests.filter((r) => r.employeeId === emp.id && r.status === "Approved").reduce((s, r) => s + r.days, 0);
     return done({
-      text: `${emp.name} has ${emp.leaveBalance} day(s) leave balance. ${used} approved day(s) in current records.`,
-      card: { kind: "leave", title: "Leave balance", rows: [["Employee", emp.name], ["Balance", `${emp.leaveBalance} days`], ...ctx.state.leaveTypes.map((l) => [l.name, `${l.daysPerYear}/year${l.paid ? "" : " (unpaid)"}`] as [string, string])] },
+      text: emp.leaveBalance > 0 || used > 0
+        ? `${emp.name} has ${emp.leaveBalance} day(s) leave balance. ${used} approved day(s) in current records.`
+        : `No leave balance recorded yet for ${emp.name} — balances haven't been set up, and there are no approved leave records. Leave types are configured in Master.`,
+      card: { kind: "leave", title: "Leave balance", rows: [["Employee", emp.name], ["Balance", emp.leaveBalance > 0 ? `${emp.leaveBalance} days` : "— (not recorded yet)"], ...ctx.state.leaveTypes.map((l) => [l.name, `${l.daysPerYear}/year${l.paid ? "" : " (unpaid)"}`] as [string, string])] },
       quickReplies: ["Apply leave", "Who is on leave today?"],
       session: { ...session, lastEmployeeId: emp.id },
     });
@@ -443,7 +453,7 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
   if (has(t, "pending approval", "pending leaves", "approvals pending")) {
     const pending = ctx.state.leaveRequests.filter((r) => r.status === "Pending");
     return done({
-      text: pending.length ? `${pending.length} leave request(s) pending. Say “approve LV-1042” or “reject LV-1042”.` : "No pending leave approvals. 🎉",
+      text: pending.length ? `${pending.length} leave request(s) pending. Say “approve <request ID>” or “reject <request ID>”.` : "No pending leave approvals. 🎉",
       card: pending.length ? { kind: "info", title: "Pending approvals", rows: pending.map((r) => [r.id, `${r.employee} · ${r.type} · ${r.dates}${ctx.can("leaves", "approve") ? ` · ${r.reason}` : ""}`]) } : undefined,
     });
   }
@@ -455,7 +465,7 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
     if (blocked) return done(blocked);
     const id = (t.match(/lv-\d+/)?.[0] ?? "").toUpperCase();
     const req = ctx.state.leaveRequests.find((r) => r.id === id);
-    if (!req) return done({ text: "Which request? Say the ID, e.g. “approve LV-1042”.", quickReplies: ctx.state.leaveRequests.filter((r) => r.status === "Pending").map((r) => `Approve ${r.id}`) });
+    if (!req) return done({ text: ctx.state.leaveRequests.some((r) => r.status === "Pending") ? "Which request? Say its ID, e.g. “approve LV-1001”." : "There are no leave requests yet — nothing to approve or reject.", quickReplies: ctx.state.leaveRequests.filter((r) => r.status === "Pending").map((r) => `Approve ${r.id}`) });
     if (req.employeeId === ctx.me.id) return done({ text: "No self-approval — your own leave needs your manager to approve it." });
     const status = t.includes("reject") ? "Rejected" : "Approved";
     return done({
@@ -476,7 +486,7 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
     return done({
       text: records.length
         ? `Today: ${present.length} clocked in (${late.length} late), ${outside.length} outside geofence, ${ctx.employees.length - records.length} not clocked in yet (of ${ctx.employees.length} in directory).`
-        : `No clock-ins recorded yet today. Shift ${ctx.state.attendance.shiftStart}–${ctx.state.attendance.shiftEnd} at ${ctx.state.attendance.officeName}, geofence ${ctx.state.attendance.radiusM} m.`,
+        : `No attendance recorded yet today — no clock-ins. Shift ${ctx.state.attendance.shiftStart}–${ctx.state.attendance.shiftEnd}${ctx.state.attendance.lat === 0 && ctx.state.attendance.lng === 0 ? "; office location not configured yet in Master" : ` at ${ctx.state.attendance.officeName}, geofence ${ctx.state.attendance.radiusM} m`}.`,
       quickReplies: ["Clock in", "Who is on leave today?"],
     });
   }
@@ -484,7 +494,9 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
     const blocked = deny(ctx, "attendance", "create", "Attendance");
     if (blocked) return done(blocked);
     return done({
-      text: `Opening Attendance — use PIN or fingerprint (phone passkey) with location. Geofence: ${ctx.state.attendance.officeName}, ${ctx.state.attendance.radiusM} m radius.`,
+      text: ctx.state.attendance.lat === 0 && ctx.state.attendance.lng === 0
+        ? "Opening Attendance — use PIN or fingerprint (phone passkey). Office location isn't configured yet in Master, so no geofence check applies."
+        : `Opening Attendance — use PIN or fingerprint (phone passkey) with location. Geofence: ${ctx.state.attendance.officeName}, ${ctx.state.attendance.radiusM} m radius.`,
       action: { type: "navigate", href: "/attendance", successText: "" },
     });
   }
@@ -553,23 +565,37 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
     }
     const blocked = deny(ctx, "payroll", "view", "Payroll");
     if (blocked && emp.id !== ctx.me.id) return done(blocked);
-    const salary = ctx.state.salaries[emp.id] ?? { gross: 0, lopDays: 0 };
-    const calc = calculatePayroll(salary.gross, salary.lopDays, ctx.state.payroll, ctx.state.components);
+    const salary = ctx.state.salaries[emp.id];
     if (has(t, "run payroll", "process payroll")) {
       const blockedEdit = deny(ctx, "payroll", "edit", "Payroll");
       if (blockedEdit) return done(blockedEdit);
+      const withSalary = ctx.employees.filter((e) => (ctx.state.salaries[e.id]?.gross ?? 0) > 0);
+      if (!withSalary.length) {
+        return done({
+          text: "No payroll data yet — no salaries are recorded, so there's nothing to run. Add salary structures in Payroll first.",
+          quickReplies: ["Open payroll", "Help"],
+        });
+      }
       const month = iso(ctx.today).slice(0, 7);
-      const totalNet = ctx.employees.reduce((s, e) => {
-        const sal = ctx.state.salaries[e.id] ?? { gross: 0, lopDays: 0 };
-        return s + calculatePayroll(sal.gross, sal.lopDays, ctx.state.payroll, ctx.state.components).net;
+      const totalNet = withSalary.reduce((sum, e) => {
+        const sal = ctx.state.salaries[e.id];
+        return sum + calculatePayroll(sal.gross, sal.lopDays, ctx.state.payroll, ctx.state.components).net;
       }, 0);
       return done({
-        text: `Payroll preview for ${month}: ${ctx.employees.length} employees, total net ${inr(totalNet)}. Run it?`,
-        card: { kind: "confirm", title: "Run payroll", rows: [["Month", month], ["Employees", String(ctx.employees.length)], ["Total net", inr(totalNet)]],
-          action: { type: "runPayroll", month, successText: `✅ Payroll processed for ${month}: net ${inr(totalNet)} for ${ctx.employees.length} employees (demo).` } },
+        text: `Payroll preview for ${month}: ${withSalary.length} employee(s) with recorded salaries, total net ${inr(totalNet)}. Run it?`,
+        card: { kind: "confirm", title: "Run payroll", rows: [["Month", month], ["Employees", String(withSalary.length)], ["Total net", inr(totalNet)]],
+          action: { type: "runPayroll", month, successText: `✅ Payroll processed for ${month}: net ${inr(totalNet)} for ${withSalary.length} employee(s).` } },
         quickReplies: ["Cancel"],
       });
     }
+    if (!salary || salary.gross <= 0) {
+      return done({
+        text: `No payroll data yet for ${emp.name} — no salary is recorded. Add a salary structure in Payroll to generate a payslip.`,
+        quickReplies: ["Open payroll", "Help"],
+        session: { ...session, lastEmployeeId: emp.id },
+      });
+    }
+    const calc = calculatePayroll(salary.gross, salary.lopDays, ctx.state.payroll, ctx.state.components);
     return done({
       text: `${emp.name}: gross ${inr(calc.gross)}, deductions ${inr(calc.totalDeductions)}, net ${inr(calc.net)}${salary.lopDays ? ` (incl. ${salary.lopDays} LOP day)` : ""}.`,
       card: {
@@ -586,14 +612,14 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
   if (has(t, "holiday", "holidays")) {
     const upcoming = ctx.state.holidays.filter((h) => h.date >= iso(ctx.today));
     return done({
-      text: upcoming.length ? `Upcoming holidays: ${upcoming.map((h) => `${h.name} (${fmtDate(h.date)})`).join(", ")}.` : "No upcoming holidays in Master calendar.",
-      card: { kind: "info", title: "Holiday calendar", rows: ctx.state.holidays.map((h) => [fmtDate(h.date), h.name]) },
+      text: upcoming.length ? `Upcoming holidays: ${upcoming.map((h) => `${h.name} (${fmtDate(h.date)})`).join(", ")}.` : ctx.state.holidays.length ? "No upcoming holidays in Master calendar." : "No holidays configured yet — the Master holiday calendar is empty.",
+      card: ctx.state.holidays.length ? { kind: "info", title: "Holiday calendar", rows: ctx.state.holidays.map((h) => [fmtDate(h.date), h.name]) } : undefined,
     });
   }
   if (has(t, "policy", "policies", "shift timing", "office location", "geofence")) {
     const a = ctx.state.attendance;
     return done({
-      text: `Shift ${a.shiftStart}–${a.shiftEnd} (grace ${a.graceMins} min) at ${a.officeName}. Geofence ${a.radiusM} m, location ${a.requireLocation ? "required" : "optional"}, PIN ${a.requirePin ? "required" : "optional"}, biometric ${a.allowBiometric ? "allowed" : "off"}. Leave: ${ctx.state.leaveTypes.map((l) => `${l.name} ${l.daysPerYear}/yr`).join(", ")}.`,
+      text: `Shift ${a.shiftStart}–${a.shiftEnd} (grace ${a.graceMins} min). ${a.lat === 0 && a.lng === 0 ? "Office location not configured yet in Master (no geofence)." : `Office: ${a.officeName}, geofence ${a.radiusM} m.`} Location ${a.requireLocation ? "required" : "optional"}, PIN ${a.requirePin ? "required" : "optional"}, biometric ${a.allowBiometric ? "allowed" : "off"}. Leave: ${ctx.state.leaveTypes.map((l) => `${l.name} ${l.daysPerYear}/yr`).join(", ")}.`,
       quickReplies: ["Apply leave", "Clock in"],
     });
   }
@@ -603,8 +629,8 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
   if (dept && has(t, "headcount", "how many", "members", "people", "team size", "count")) {
     const members = ctx.employees.filter((e) => e.department === dept);
     return done({
-      text: `${dept}: ${members.length} in directory (${members.map((e) => e.name).join(", ")}).`,
-      card: { kind: "info", title: dept, rows: members.map((e) => [e.name, e.designation]) },
+      text: members.length ? `${dept}: ${members.length} in directory (${members.map((e) => e.name).join(", ")}).` : `${dept}: no members recorded yet.`,
+      card: members.length ? { kind: "info", title: dept, rows: members.map((e) => [e.name, e.designation]) } : undefined,
     });
   }
 
@@ -617,8 +643,8 @@ export function processAssistantMessage(raw: string, ctx: AssistantContext, sess
     const blocked = deny(ctx, "employees", "view", "Employees");
     if (blocked) return done(blocked);
     return done({
-      text: `${emp.name} — ${emp.designation}, ${emp.department}. ${emp.email} · ${emp.phone}. Manager: ${emp.manager}. Status: ${emp.status}.`,
-      card: { kind: "employee", title: emp.name, rows: [["Code", emp.empCode], ["Designation", emp.designation], ["Department", emp.department], ["Email", emp.email], ["Phone", emp.phone], ["Joined", fmtDate(emp.joined)], ["Leave balance", `${emp.leaveBalance} days`]],
+      text: `${emp.name} — ${emp.designation}, ${emp.department}. Email: ${orDash(emp.email)} · Phone: ${orDash(emp.phone)}. Manager: ${orDash(emp.manager)}. Status: ${emp.status}.`,
+      card: { kind: "employee", title: emp.name, rows: [["Code", emp.empCode], ["Designation", emp.designation], ["Department", emp.department], ["Email", orDash(emp.email)], ["Phone", orDash(emp.phone)], ["Location", orDash(emp.location)], ["Joined", fmtDate(emp.joined)], ["Leave balance", emp.leaveBalance > 0 ? `${emp.leaveBalance} days` : "— (not recorded yet)"]],
         href: `/employees/${emp.id}`, hrefLabel: "Open profile" },
       session: { ...session, lastEmployeeId: emp.id },
     });

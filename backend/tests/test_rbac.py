@@ -240,6 +240,7 @@ def test_existing_endpoints_use_permission_matrix(client, hr_headers):
     finance = {"X-Actor-Id": "emp-001", "X-Actor-Role": "finance"}
     assert client.post("/api/v1/employees", headers=finance,
                        json={}).status_code == 403
+    client.patch("/api/v1/employees/emp-003", json={"leave_balance": 15}, headers=hr_headers)
     leave = client.post("/api/v1/leaves", headers=hr_headers, json={
         "employee_id": "emp-003", "leave_type": "casual",
         "start_date": "2026-12-22", "end_date": "2026-12-23"})

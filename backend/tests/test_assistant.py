@@ -35,12 +35,14 @@ def test_apply_leave_clarifies_missing_slots(client):
 
 def test_leave_balance_and_employee_lookup(client):
     r = ask(client, "what is my leave balance?")
-    assert r.get_json()["data"]["card"]["balance"] == 18
+    assert r.get_json()["data"]["card"]["balance"] == 0  # no seeded balance
     r = ask(client, "Satheesh email")
-    assert "satheesh@orynez.example" in r.get_json()["data"]["reply"]
+    assert "not" in r.get_json()["data"]["reply"].lower()  # email not set, never invented
 
 
 def test_payroll_summary_and_rbac_refusal(client):
+    client.put("/api/v1/employees/emp-004/salary", headers=ADMIN,
+               json={"gross_monthly": 100000})
     r = ask(client, "payroll net for Satheesh")
     data = r.get_json()["data"]
     assert data["intent"] == "payroll_summary"
@@ -54,7 +56,7 @@ def test_payroll_summary_and_rbac_refusal(client):
     assert "150,000" not in r.get_json()["data"]["reply"]
     # Finance can see others' salary.
     r = ask(client, "payroll net for Satheesh",
-            headers={"X-Actor-Id": "emp-004", "X-Actor-Role": "finance"})
+            headers={"X-Actor-Id": "emp-005", "X-Actor-Role": "finance"})
     assert r.status_code == 200
     # PAN/bank never disclosed in chat.
     r = ask(client, "Satheesh PAN number")
@@ -92,7 +94,7 @@ def test_connector_permission_flow(client):
     client.put("/api/v1/connectors/trivon", json={"enabled": True}, headers=ADMIN)
     r = ask(client, "Trivon occupancy", headers=EMPLOYEE)
     assert r.status_code == 403
-    # Granted employee gets demo-labelled answer.
+    # Granted employee: connected but no synced data yet — honest empty answer.
     r = ask(client, "EasyBillz revenue today", headers=EMPLOYEE)
     assert r.status_code == 200
-    assert "demo" in r.get_json()["data"]["reply"].lower()
+    assert "no data" in r.get_json()["data"]["reply"].lower()

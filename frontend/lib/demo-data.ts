@@ -1,7 +1,16 @@
 /**
- * DEMO DATA — honest placeholder for UI development only.
- * Replace with Flask API + Supabase data before production use.
- * Names/figures are illustrative, not real Orynez records.
+ * Core team seed — the only people records shipped with Unifloq.
+ *
+ * Exactly the 7 known Orynez core members (name + role only). Every
+ * unknown field (email, phone, location, joined date, manager,
+ * attendance, leave balance) is blank/0 — never invented — so the UI
+ * can render "—" until real records arrive from the Flask API +
+ * Supabase. Chennai is recorded for Karthik Raja only.
+ *
+ * The filename and the `employees` / `departments` / `attendanceToday`
+ * / `leaveRequests` / `activity` exports are kept for import
+ * compatibility with existing pages; they now carry core-team /
+ * derived / honestly-empty data, not demo data.
  */
 export type EmployeeStatus = "Active" | "On leave" | "Probation";
 export interface Employee {
@@ -9,41 +18,76 @@ export interface Employee {
   department: string; email: string; phone: string; location: string;
   status: EmployeeStatus; joined: string; manager: string; attendance: number;
   leaveBalance: number; color: string; initials: string;
+  /** Profile image (data URL locally; Supabase Storage URL in production). Absent = initials avatar. */
+  avatarUrl?: string;
 }
-export const departments = [
-  { name: "Engineering", head: "Satheesh", members: 18, color: "#2563eb", focus: "Products & platform" },
-  { name: "Operations", head: "Varshan", members: 9, color: "#0d9488", focus: "Delivery & coordination" },
-  { name: "Finance", head: "Mythu", members: 5, color: "#d97706", focus: "Payroll & fundraising" },
-  { name: "Sales & HR", head: "Madhu", members: 8, color: "#db2777", focus: "People & partnerships" },
-  { name: "Growth", head: "Harish", members: 6, color: "#7c3aed", focus: "Acquisition & retention" },
+
+type CoreMember = Pick<
+  Employee,
+  "id" | "empCode" | "name" | "role" | "designation" | "department" | "location" | "color" | "initials"
+>;
+
+/** The 7 core members. Department is the function their role owns. */
+const CORE_MEMBERS: CoreMember[] = [
+  { id: "emp-001", empCode: "ORY-001", name: "Karthik Raja", role: "CEO", designation: "CEO", department: "Leadership", location: "Chennai", color: "#2563eb", initials: "KR" },
+  { id: "emp-002", empCode: "ORY-002", name: "Joe", role: "Business Consultant", designation: "Business Consultant", department: "Leadership", location: "", color: "#65a30d", initials: "JO" },
+  { id: "emp-003", empCode: "ORY-003", name: "Varshan", role: "COO", designation: "COO", department: "Operations", location: "", color: "#0d9488", initials: "VA" },
+  { id: "emp-004", empCode: "ORY-004", name: "Satheesh", role: "CTO", designation: "CTO", department: "Engineering", location: "", color: "#7c3aed", initials: "SA" },
+  { id: "emp-005", empCode: "ORY-005", name: "Mythu", role: "Head of Finance & Fundraising", designation: "Head of Finance & Fundraising", department: "Finance", location: "", color: "#d97706", initials: "MY" },
+  { id: "emp-006", empCode: "ORY-006", name: "Madhu", role: "Head of Sales & HR", designation: "Head of Sales & HR", department: "Sales & HR", location: "", color: "#db2777", initials: "MA" },
+  { id: "emp-007", empCode: "ORY-007", name: "Harish", role: "Head of Customer Acquisition & Growth Strategy", designation: "Head of Customer Acquisition & Growth Strategy", department: "Growth", location: "", color: "#0891b2", initials: "HA" },
 ];
-export const employees: Employee[] = [
-  ["emp-001","ORY-001","Karthik Raja","CEO","Chief Executive Officer","Operations","Chennai","Active","2024-01-08","Board",98,18,"#2563eb","KR"],
-  ["emp-002","ORY-002","Varshan","COO","Chief Operating Officer","Operations","Chennai","Active","2024-02-01","Karthik Raja",96,16,"#0d9488","VA"],
-  ["emp-003","ORY-003","Satheesh","CTO","Chief Technology Officer","Engineering","Chennai","Active","2024-02-12","Karthik Raja",97,15,"#7c3aed","SA"],
-  ["emp-004","ORY-004","Mythu","Finance","Head of Finance & Fundraising","Finance","Chennai","Active","2024-03-04","Karthik Raja",95,17,"#d97706","MY"],
-  ["emp-005","ORY-005","Madhu","Sales & HR","Head of Sales & HR","Sales & HR","Chennai","On leave","2024-03-18","Karthik Raja",94,12,"#db2777","MA"],
-  ["emp-006","ORY-006","Harish","Growth","Head of Customer Acquisition","Growth","Chennai","Active","2024-04-02","Karthik Raja",93,14,"#0891b2","HA"],
-  ["emp-007","ORY-007","Joe","Consultant","Business Consultant","Operations","Remote","Active","2024-01-20","Karthik Raja",92,20,"#65a30d","JO"],
-  ["emp-008","ORY-008","Demo Engineer","Developer","Full-stack Developer","Engineering","Chennai","Probation","2026-11-03","Satheesh",91,10,"#ea580c","DE"],
-].map(([id,empCode,name,role,designation,department,location,status,joined,manager,attendance,leaveBalance,color,initials]) => ({
-  id, empCode, name, role, designation, department,
-  email: `${String(name).toLowerCase().replace(/[^a-z]+/g,".")}@orynez.example`,
-  phone: "+91 ••••• •••••", location, status: status as EmployeeStatus, joined, manager,
-  attendance: Number(attendance), leaveBalance: Number(leaveBalance), color, initials,
-} as Employee));
+
+export const coreTeam: Employee[] = CORE_MEMBERS.map((m) => ({
+  ...m,
+  email: "",
+  phone: "",
+  status: "Active" as EmployeeStatus,
+  joined: "",
+  manager: "",
+  attendance: 0,
+  leaveBalance: 0,
+}));
+
+/** Back-compat alias: the directory is the core team seed above. */
+export const employees: Employee[] = coreTeam;
+
+export interface Department {
+  name: string; head: string; members: number; color: string; focus: string;
+}
+
+/**
+ * Departments derived from the core team: one entry per function a
+ * core member owns, `members` = actual headcount in the seed, `head`
+ * = first (senior-most listed) member of that function. `focus` is
+ * blank until a real department description is recorded.
+ */
+export const departments: Department[] = (() => {
+  const byName = new Map<string, Department>();
+  for (const e of coreTeam) {
+    const existing = byName.get(e.department);
+    if (existing) existing.members += 1;
+    else byName.set(e.department, { name: e.department, head: e.name, members: 1, color: e.color, focus: "" });
+  }
+  return [...byName.values()];
+})();
+
+/** Department names only (Master settings / dropdowns stay in sync). */
+export const departmentNames: string[] = departments.map((d) => d.name);
+
+/** No attendance has been recorded yet — all buckets honestly zero. */
 export const attendanceToday = [
-  { label: "Present", value: 41, color: "#0d9488" }, { label: "Remote", value: 12, color: "#2563eb" },
-  { label: "On leave", value: 4, color: "#d97706" }, { label: "Absent", value: 2, color: "#e11d48" },
+  { label: "Present", value: 0, color: "#0d9488" },
+  { label: "Remote", value: 0, color: "#2563eb" },
+  { label: "On leave", value: 0, color: "#d97706" },
+  { label: "Absent", value: 0, color: "#e11d48" },
 ];
-export const leaveRequests = [
-  { id: "LV-1042", employee: "Madhu", type: "Casual leave", dates: "22–24 Dec 2026", days: 3, status: "Pending", color: "#db2777" },
-  { id: "LV-1041", employee: "Demo Engineer", type: "Sick leave", dates: "18 Dec 2026", days: 1, status: "Approved", color: "#ea580c" },
-  { id: "LV-1040", employee: "Harish", type: "Earned leave", dates: "29–31 Dec 2026", days: 3, status: "Pending", color: "#0891b2" },
-];
-export const activity = [
-  { title: "New employee onboarded", detail: "Engineering • profile 92% complete", time: "09:42", color: "#2563eb" },
-  { title: "Leave request submitted", detail: "Casual leave • manager review pending", time: "10:15", color: "#db2777" },
-  { title: "Attendance sync completed", detail: "59 records • no exceptions", time: "11:03", color: "#0d9488" },
-  { title: "Department updated", detail: "Growth headcount plan revised", time: "12:20", color: "#7c3aed" },
-];
+
+/** No leave requests exist yet. Live requests live in the master store. */
+export const leaveRequests: {
+  id: string; employee: string; type: string; dates: string;
+  days: number; status: string; color: string;
+}[] = [];
+
+/** No activity has been recorded yet. */
+export const activity: { title: string; detail: string; time: string; color: string }[] = [];

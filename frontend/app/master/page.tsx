@@ -5,6 +5,7 @@ import { useAccess } from "@/components/access";
 import { Icon, type IconName } from "@/components/icons";
 import { Illustration } from "@/components/illustrations";
 import { PageHeader, Shell } from "@/components/shell";
+import { Dropdown, EmptyState } from "@/components/ui";
 import {
   defaultMasterState,
   useMaster,
@@ -25,7 +26,7 @@ const TABS: { id: string; label: string; icon: IconName; color: string }[] = [
 // RBAC state (rbacRoles / employeeRoles / viewAsRoleId) is managed in the
 // role builder and saved immediately — it is not part of this draft, so
 // Save here can never overwrite role changes.
-type Draft = Omit<MasterState, "salaries" | "attendanceRecords" | "payrollRuns" | "rbacRoles" | "employeeRoles" | "viewAsRoleId" | "extraEmployees" | "leaveRequests" | "assistantNotes" | "holidays" | "connectors">;
+type Draft = Omit<MasterState, "salaries" | "attendanceRecords" | "payrollRuns" | "rbacRoles" | "employeeRoles" | "viewAsRoleId" | "extraEmployees" | "leaveRequests" | "assistantNotes" | "holidays" | "connectors" | "profileImages">;
 const toDraft = (s: MasterState): Draft => ({
   company: s.company, payroll: s.payroll, components: s.components,
   departments: s.departments, designations: s.designations, leaveTypes: s.leaveTypes,
@@ -104,7 +105,7 @@ export default function MasterPage() {
       />
       <div className="note-banner">
         <Icon name="shield" size={20} />
-        <span><strong>Demo persistence:</strong> settings are stored in this browser (localStorage <code>unifloq-master-v1</code>) until the Flask API + Supabase are connected. GSTIN, PAN and bank values below are labelled demo placeholders — replace with real values before production use.</span>
+        <span><strong>Workspace settings:</strong> changes save in this workspace and flow into payroll, payslips, invoices and attendance. Fill in real company, GSTIN, PAN and bank values before issuing documents.</span>
       </div>
 
       {!canEditMaster && (
@@ -138,8 +139,8 @@ export default function MasterPage() {
               {textField("Legal name", c.legalName, (v) => setCompany({ legalName: v }), "master-legal-name")}
               {textField("Address", c.address, (v) => setCompany({ address: v }), "master-company-address")}
               {textField("City", c.city, (v) => setCompany({ city: v }))}
-              {textField("GSTIN (demo placeholder)", c.gstin, (v) => setCompany({ gstin: v }), "master-gstin", "Demo value — replace with the real GSTIN in production.")}
-              {textField("PAN (demo placeholder)", c.pan, (v) => setCompany({ pan: v }), "master-pan", "Demo value — replace with the real PAN in production.")}
+              {textField("GSTIN", c.gstin, (v) => setCompany({ gstin: v }), "master-gstin", "Printed on invoices.")}
+              {textField("PAN", c.pan, (v) => setCompany({ pan: v }), "master-pan", "Printed on payslips/invoices.")}
               {textField("Email", c.email, (v) => setCompany({ email: v }))}
               {textField("Phone", c.phone, (v) => setCompany({ phone: v }))}
               {textField("Logo text", c.logoText, (v) => setCompany({ logoText: v }), "master-logo-text", "Wordmark printed on payslips/invoices.")}
@@ -164,6 +165,7 @@ export default function MasterPage() {
               {boolField("TDS (new regime, approx.)", p.tdsEnabled, (v) => setPayroll({ tdsEnabled: v }), "master-tds-enabled", "Approximate monthly TDS; actual depends on declarations.")}
             </div>
             <h3 style={{ marginTop: 26 }}>Professional tax slabs (monthly gross → PT ₹)</h3>
+            {p.ptSlabs.length === 0 && <EmptyState compact icon="wallet" title="No PT slabs yet" text="No data yet — add a slab below; payroll will apply it automatically." />}
             <div className="data-table-wrap"><table className="data-table">
               <thead><tr><th>Gross up to ₹ (blank = above)</th><th className="num">PT amount ₹</th><th aria-label="Remove" /></tr></thead>
               <tbody>
@@ -188,6 +190,7 @@ export default function MasterPage() {
         {tab === "components" && (
           <>
             <p className="muted">Extra earnings/deductions beyond Basic, HRA and Special Allowance. Active components flow into payroll and payslips. % is of monthly gross.</p>
+            {draft.components.length === 0 && <EmptyState compact icon="layers" title="No salary components yet" text="No data yet — add a component below and it will flow into payroll." />}
             <div className="data-table-wrap"><table className="data-table">
               <thead><tr><th>Name</th><th className="col-hide">Type</th><th className="col-hide">Calc</th><th className="num">Value</th><th>Active</th><th aria-label="Remove" /></tr></thead>
               <tbody>
@@ -196,10 +199,12 @@ export default function MasterPage() {
                   return (
                     <tr key={comp.id}>
                       <td><input type="text" data-testid={`component-name-${comp.id}`} value={comp.name} onChange={(e) => patch({ name: e.target.value })} /></td>
-                      <td className="col-hide"><select value={comp.type} onChange={(e) => patch({ type: e.target.value as typeof comp.type })} aria-label="Component type">
-                        <option value="earning">Earning</option><option value="deduction">Deduction</option></select></td>
-                      <td className="col-hide"><select value={comp.calc} onChange={(e) => patch({ calc: e.target.value as typeof comp.calc })} aria-label="Calculation type">
-                        <option value="flat">Flat ₹</option><option value="pct">% of gross</option></select></td>
+                      <td className="col-hide"><Dropdown size="sm" ariaLabel="Component type" value={comp.type}
+                        onChange={(v) => patch({ type: v as typeof comp.type })}
+                        options={[{ value: "earning", label: "Earning" }, { value: "deduction", label: "Deduction" }]} /></td>
+                      <td className="col-hide"><Dropdown size="sm" ariaLabel="Calculation type" value={comp.calc}
+                        onChange={(v) => patch({ calc: v as typeof comp.calc })}
+                        options={[{ value: "flat", label: "Flat ₹" }, { value: "pct", label: "% of gross" }]} /></td>
                       <td className="num"><input type="number" value={comp.value} onChange={(e) => patch({ value: num(e.target.value) })} aria-label="Component value" /></td>
                       <td><input type="checkbox" style={{ width: 20, height: 20, accentColor: "var(--teal)" }} checked={comp.active} onChange={(e) => patch({ active: e.target.checked })} aria-label={`Activate ${comp.name}`} /></td>
                       <td><button className="icon-btn" aria-label={`Remove ${comp.name}`} onClick={() => setDraft((d) => ({ ...d, components: d.components.filter((_, j) => j !== i) }))}><Icon name="trash" size={16} /></button></td>
@@ -243,7 +248,7 @@ export default function MasterPage() {
               {numField("GST rate %", inv.taxRate, (v) => setInvoice({ taxRate: v }), "master-gst-rate")}
               {textField("Bank name", inv.bankName, (v) => setInvoice({ bankName: v }))}
               {textField("Bank account (masked)", inv.bankAccountMasked, (v) => setInvoice({ bankAccountMasked: v }), "master-bank-masked", "Keep masked — never store a full account number here.")}
-              {textField("IFSC (demo placeholder)", inv.ifsc, (v) => setInvoice({ ifsc: v }))}
+              {textField("IFSC", inv.ifsc, (v) => setInvoice({ ifsc: v }))}
               {textField("Signatory", inv.signatory, (v) => setInvoice({ signatory: v }), "master-signatory")}
               {textField("Signatory title", inv.signatoryTitle, (v) => setInvoice({ signatoryTitle: v }))}
               <label className="field full">Terms
@@ -256,6 +261,7 @@ export default function MasterPage() {
         {tab === "leave" && (
           <>
             <p className="muted">Leave categories and yearly entitlement.</p>
+            {draft.leaveTypes.length === 0 && <EmptyState compact icon="calendar" title="No leave types yet" text="No data yet — add a leave type below so the team can apply for leave." />}
             <div className="data-table-wrap"><table className="data-table">
               <thead><tr><th>Name</th><th className="num">Days / year</th><th>Paid</th><th aria-label="Remove" /></tr></thead>
               <tbody>
@@ -285,6 +291,7 @@ export default function MasterPage() {
               <div key={key}>
                 <h3 style={{ textTransform: "capitalize" }}>{key}</h3>
                 <div className="list-editor">
+                  {draft[key].length === 0 && <p className="muted">No {key} yet — add the first one below.</p>}
                   {draft[key].map((item, i) => (
                     <div className="row" key={`${key}-${i}`}>
                       <input value={item} aria-label={`${key} ${i + 1}`}

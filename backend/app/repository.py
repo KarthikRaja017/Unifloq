@@ -11,10 +11,7 @@ from .rbac import LEGACY_ROLE_ALIASES, preset_roles
 from .services.payroll import DEFAULT_PAYROLL_RULES
 from .services.pin import hash_pin
 
-# DEMO ONLY: every seeded employee's attendance PIN is 1234 (stored hashed).
-# Production: per-employee PIN set by the employee, stored in employee_pins
-# (migration 002), never seeded or shared.
-_DEMO_PIN_HASH = hash_pin("1234")
+# No seeded PINs: each employee sets their own (PUT /employees/<id>/pin).
 
 
 def default_master():
@@ -41,8 +38,8 @@ def default_master():
             {"code": "TDS", "name": "Tax Deducted at Source", "type": "deduction", "taxable": False},
         ],
         "attendance": {
-            "office_name": "Orynez HQ, Chennai",
-            "office_lat": 13.0827, "office_lng": 80.2707, "radius_m": 200,
+            "office_name": "",
+            "office_lat": None, "office_lng": None, "radius_m": 200,
             "require_location": True, "require_pin": True,
             "methods": ["pin", "geofence", "webauthn"],
             "webauthn_rp_id": "localhost", "webauthn_rp_name": "Unifloq",
@@ -86,21 +83,29 @@ class InMemoryRepository:
             {"id": "dept-hr", "name": "Sales & HR", "head": "Madhu"},
             {"id": "dept-growth", "name": "Growth", "head": "Harish"},
         ]
+        # Exactly the 7 core team members. No demo data; unknown fields blank.
         self.employees = [
-            {"id": "emp-001", "emp_code": "ORY-001", "name": "Karthik Raja", "email": "karthik@orynez.example",
-             "department_id": "dept-ops", "designation": "CEO", "manager_id": None, "status": "active", "leave_balance": 18},
-            {"id": "emp-003", "emp_code": "ORY-003", "name": "Satheesh", "email": "satheesh@orynez.example",
-             "department_id": "dept-eng", "designation": "CTO", "manager_id": "emp-001", "status": "active", "leave_balance": 15},
+            {"id": "emp-001", "emp_code": "ORY-001", "name": "Karthik Raja", "email": "",
+             "department_id": "dept-ops", "designation": "Chief Executive Officer", "manager_id": None, "status": "active", "leave_balance": 0},
+            {"id": "emp-002", "emp_code": "ORY-002", "name": "Joe", "email": "",
+             "department_id": "dept-ops", "designation": "Business Consultant", "manager_id": 'emp-001', "status": "active", "leave_balance": 0},
+            {"id": "emp-003", "emp_code": "ORY-003", "name": "Varshan", "email": "",
+             "department_id": "dept-ops", "designation": "Chief Operating Officer", "manager_id": 'emp-001', "status": "active", "leave_balance": 0},
+            {"id": "emp-004", "emp_code": "ORY-004", "name": "Satheesh", "email": "",
+             "department_id": "dept-eng", "designation": "Chief Technology Officer", "manager_id": 'emp-001', "status": "active", "leave_balance": 0},
+            {"id": "emp-005", "emp_code": "ORY-005", "name": "Mythu", "email": "",
+             "department_id": "dept-fin", "designation": "Head of Finance & Fundraising", "manager_id": 'emp-001', "status": "active", "leave_balance": 0},
+            {"id": "emp-006", "emp_code": "ORY-006", "name": "Madhu", "email": "",
+             "department_id": "dept-hr", "designation": "Head of Sales & HR", "manager_id": 'emp-001', "status": "active", "leave_balance": 0},
+            {"id": "emp-007", "emp_code": "ORY-007", "name": "Harish", "email": "",
+             "department_id": "dept-growth", "designation": "Head of Customer Acquisition & Growth Strategy", "manager_id": 'emp-001', "status": "active", "leave_balance": 0},
         ]
         self.attendance = []
         self.leaves = []
         # --- Master / payroll / attendance-clock demo storage ---
         self.master = default_master()
-        self.employee_salaries = {  # demo gross monthly per employee
-            "emp-001": {"employee_id": "emp-001", "gross_monthly": 150000.0, "effective_from": "2026-12-01"},
-            "emp-003": {"employee_id": "emp-003", "gross_monthly": 100000.0, "effective_from": "2026-12-01"},
-        }
-        self.employee_pin_hashes = {e["id"]: _DEMO_PIN_HASH for e in self.employees}
+        self.employee_salaries = {}  # set per employee via API/Master, never seeded
+        self.employee_pin_hashes = {}
         self.attendance_records = []   # clock-in/out records (geo + PIN)
         self.payroll_runs = []
         self.payslips = []
@@ -108,9 +113,9 @@ class InMemoryRepository:
         self.webauthn_challenges = {}
         # Product connectors (demo data labelled; keys stored masked only)
         self.connectors = [
-            {"id": pid, "product": name, "enabled": pid == "unifloq",
+            {"id": pid, "product": name, "enabled": False,
              "endpoint": "", "api_key_masked": "",
-             "status": "Connected (demo)" if pid == "unifloq" else "Not connected",
+             "status": "Not connected",
              "last_sync": None, "allowed_roles": ["super_admin"]}
             for pid, name in [("nahiq", "NahiQ"), ("easybillz", "EasyBillz"),
                               ("trivon", "Trivon"), ("rivaa", "Rivaa"),
@@ -119,9 +124,10 @@ class InMemoryRepository:
         # --- RBAC demo storage (production: roles/permissions/
         # role_permissions/employee_roles tables, migration 003) ---
         self.roles = {role["id"]: role for role in preset_roles()}
-        self.employee_roles = {  # employee_id -> [role_id, ...]
-            "emp-001": ["super_admin"],
-            "emp-003": ["manager"],
+        self.employee_roles = {
+            "emp-001": ["super_admin"], "emp-002": ["employee"],
+            "emp-003": ["manager"], "emp-004": ["manager"],
+            "emp-005": ["finance"], "emp-006": ["hr"], "emp-007": ["manager"],
         }
     @staticmethod
     def new_id(prefix): return f"{prefix}-{uuid.uuid4().hex[:10]}"
@@ -133,7 +139,7 @@ class InMemoryRepository:
         row = next((e for e in self.employees if e["id"] == employee_id), None)
         return deepcopy(row) if row else None
     def add_employee(self, data):
-        row = {"id": self.new_id("emp"), "status": "active", "leave_balance": 12, **data}
+        row = {"id": self.new_id("emp"), "status": "active", "leave_balance": 0, **data}
         self.employees.append(row); return deepcopy(row)
     def update_employee(self, employee_id, data):
         for row in self.employees:

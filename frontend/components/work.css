@@ -154,3 +154,51 @@
   .wk-back{display:inline-grid}
   .wk-stat strong{font-size:17px}
 }
+
+/* --- UI v2: full-height chat, custom dropdown, honest empties --- */
+.wk-btn{min-height:36px}
+.wk-btn.small{min-height:30px}
+.wk-field input,.wk-field textarea{min-height:38px}
+.wk-field input:focus,.wk-field textarea:focus,.wk-search:focus-within,.wk-composer textarea:focus{outline:0;border-color:#93c5fd;box-shadow:0 0 0 3px #dbeafe}
+.wk-search{border-radius:11px;min-height:38px}
+.wk-toolbar .dd{min-width:168px}
+.wk-list-row .dd{min-width:150px}
+.wk-empty{display:grid;justify-items:center;gap:4px}
+.wk-empty .button,.wk-empty .wk-btn{margin-top:8px}
+.wk-chat{box-shadow:0 10px 30px rgba(30,64,175,.07)}
+.wk-messages{scrollbar-width:thin;scrollbar-color:#c3d3e8 transparent}
+.wk-chat-list{scrollbar-width:thin;scrollbar-color:#c3d3e8 transparent}
+.wk-composer textarea{line-height:1.45}
+.wk-chan-empty{color:#94a3b8;font-size:12.5px;padding:8px 10px;margin:0;line-height:1.5}
+.wk-chat-none{flex:1;display:grid;place-items:center;padding:24px}
+@media(max-width:720px){
+  .wk-toolbar .dd{flex:1 1 140px;min-width:0}
+  .wk-list-row .dd{flex:1;min-width:130px}
+}
+
+/* --- UI v3 Material: chat list + bubbles, board cards --- */
+.wk-card,.wk-project,.wk-col{border-radius:16px;box-shadow:0 4px 18px rgba(15,23,42,.05)}
+.wk-task,.wk-list-row{border-radius:14px}
+.wk-btn{border-radius:10px}
+.wk-seg{border-radius:99px}
+.wk-seg button{border-radius:99px}
+.wk-chat{border-radius:18px}
+.wk-chat-side{background:#fbfcfe}
+.wk-chan{border-radius:12px;padding:8px}
+.wk-chan.active{background:linear-gradient(90deg,#e0ebfd,#eef2ff);box-shadow:inset 3px 0 #2563eb}
+.wk-avatar{border-radius:50%}
+.wk-chan-hash{border-radius:50%}
+.wk-msg{gap:11px}
+.wk-msg-text{display:inline-block;background:#f1f5f9;border-radius:4px 16px 16px 16px;padding:9px 13px;max-width:min(640px,100%)}
+.wk-msg.own .wk-msg-text{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-radius:16px 4px 16px 16px}
+.wk-composer{background:#fff}
+.wk-composer textarea{border:1.5px solid #cbd5e1;border-radius:14px;background:#f8fafc}
+.wk-composer textarea:focus{background:#fff}
+.wk-field input,.wk-field textarea{border:1.5px solid #cbd5e1;border-radius:10px}
+.wk-search{border-radius:99px;background:#f1f5f9;border-color:transparent}
+.wk-search:focus-within{background:#fff}
+.wk-stat{border-radius:16px;box-shadow:0 4px 18px rgba(15,23,42,.05)}
+.wk-stat-icon{border-radius:12px}
+.wk-badge{border-radius:99px}
+.wk-avatar.has-image{overflow:hidden;padding:0}
+.wk-avatar.has-image img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}

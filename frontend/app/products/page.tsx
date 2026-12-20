@@ -1,17 +1,12 @@
 "use client";
-/**
- * Connected Apps — separate tab for Orynez products. Role-scoped:
- * a role without connector access doesn't see the product or its data.
- * Admin configures per-role data scopes here. Demo data labelled until
- * real APIs connect (see docs/CONNECTED-APPS-PLAN.md).
- */
 import Link from "next/link";
 import { useState } from "react";
 import { useAccess } from "@/components/access";
 import { Icon } from "@/components/icons";
 import { Illustration } from "@/components/illustrations";
 import { PageHeader, Shell } from "@/components/shell";
-import { CONNECTOR_DEMO_DATA, type ConnectorDef } from "@/lib/connectors";
+import type { ConnectorDef } from "@/lib/connectors";
+import { EmptyState } from "@/components/ui";
 import { useMaster } from "@/lib/master-store";
 
 export default function ProductsPage() {
@@ -40,7 +35,7 @@ export default function ProductsPage() {
   return (
     <Shell>
       <PageHeader eyebrow="Orynez ecosystem" title="Connected Apps"
-        text="Access every Orynez product from Unifloq. Each app stays deployed separately; Unifloq connects via API with role + data-scope permissions. Demo data is labelled until live APIs connect." />
+        text="Access every Orynez product from Unifloq. Each app stays deployed separately; Unifloq connects via API with role + data-scope permissions." />
 
       <section className="card" style={{ marginBottom: 20 }}>
         <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
@@ -69,7 +64,6 @@ export default function ProductsPage() {
       ) : (
         <div className="grid-2">
           {visible.map((c) => {
-            const demo = CONNECTOR_DEMO_DATA[c.id];
             const myScopes = role.isSuperAdmin ? c.scopes : (c.roleScopes?.[role.id] ?? c.scopes);
             return (
               <section className="card" key={c.id} data-testid={`product-${c.id}`}>
@@ -81,37 +75,37 @@ export default function ProductsPage() {
                     <h2 style={{ margin: 0 }}>{c.product}</h2>
                     <small className="muted">{c.tagline}</small>
                   </div>
-                  <span className={`badge ${c.enabled ? "" : "probation"}`}>{c.enabled ? c.status : "Not connected"}</span>
+                  <span className={`badge ${c.enabled ? "" : "probation"}`}>{c.enabled ? c.status.replace(/\s*\(demo\)/i, "") : "Not connected"}</span>
                 </div>
 
-                {c.enabled ? (
+                {c.enabled && c.endpoint ? (
                   <>
-                    <div className="grid-3" style={{ marginTop: 16 }}>
-                      {demo.rows.filter(([k]) => myScopes.some((s) => k.toLowerCase().includes(s.replace(/s$/, "")) || s === "revenue" && k.toLowerCase().includes("revenue"))).map(([k, v]) => (
-                        <div key={k} className="role-summary" style={{ display: "grid" }}>
-                          <small className="muted">{k}</small><strong>{v}</strong>
-                        </div>
-                      ))}
+                    <div className="chip-row" style={{ marginTop: 14 }}>
+                      {myScopes.map((scope) => <span className="chip" key={scope}>{scope}</span>)}
                     </div>
-                    <p className="muted" style={{ marginTop: 10 }}>{demo.headline}</p>
+                    <p className="muted">Connected via API. Live figures load from {c.product} when its summary endpoint responds.</p>
                   </>
                 ) : (
-                  <p className="muted" style={{ marginTop: 14 }}>Not connected yet. {isAdmin ? "Enable it to see data widgets and chatbot answers." : "Ask admin to connect it."}</p>
+                  <EmptyState compact icon="layers"
+                    title={c.enabled ? "No live data yet — add the API endpoint" : "Not connected yet"}
+                    text={isAdmin
+                      ? "Add the endpoint and API key in Master → Connectors; data widgets and assistant answers will use the live API."
+                      : "Ask a Super Admin to connect this product."} />
                 )}
 
                 <div style={{ display: "flex", gap: 9, flexWrap: "wrap", marginTop: 12 }}>
                   {c.enabled && (
                     <a className="button" href={c.endpoint || "#"} target="_blank" rel="noreferrer"
                       data-testid={`product-open-${c.id}`}
-                      onClick={(e) => { if (!c.endpoint) { e.preventDefault(); setToast(`${c.product} demo mode — add its live URL in Master → Connectors to open the real app.`); } }}>
+                      onClick={(e) => { if (!c.endpoint) { e.preventDefault(); setToast(`${c.product} has no live URL yet — add it in Master → Connectors.`); } }}>
                       Open {c.product} <Icon name="arrow-right" size={16} />
                     </a>
                   )}
                   {isAdmin && (
                     <button className="button secondary" data-testid={`product-toggle-${c.id}`}
                       onClick={() => {
-                        patch(c.id, { enabled: !c.enabled, status: !c.enabled ? "Connected (demo)" : "Not connected", lastSync: !c.enabled ? new Date().toISOString() : c.lastSync });
-                        setToast(`${c.product} ${!c.enabled ? "connected (demo data)" : "disconnected"}.`);
+                        patch(c.id, { enabled: !c.enabled, status: !c.enabled && c.endpoint ? "Connected" : "Not connected", lastSync: !c.enabled && c.endpoint ? new Date().toISOString() : c.lastSync });
+                        setToast(`${c.product} ${!c.enabled ? "enabled — add its API endpoint to go live" : "disconnected"}.`);
                       }}>
                       {c.enabled ? "Disconnect" : "Connect"}
                     </button>

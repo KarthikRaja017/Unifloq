@@ -47,6 +47,9 @@ export type IconName =
   | "copy"
   | "mic"
   | "send"
+  | "chevron-down"
+  | "camera"
+  | "upload"
   | "x";
 
 const paths: Record<IconName, ReactNode> = {
@@ -338,6 +341,19 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="m22 2-7 20-4-9-9-4Z" />
       <path d="M22 2 11 13" />
+    </>
+  ),
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  camera: (
+    <>
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 16V4m0 0 4 4m-4-4L8 8" />
+      <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
     </>
   ),
   x: (

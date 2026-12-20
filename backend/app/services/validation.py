@@ -8,11 +8,11 @@ def require_fields(data, fields):
     missing = [f for f in fields if data.get(f) in (None, "")]
     if missing: raise ApiError(400, "validation_error", "Missing required fields", {"fields": missing})
 def validate_employee(data, existing, current_id=None):
-    require_fields(data, ["emp_code", "name", "email", "department_id", "designation"])
-    if not EMAIL_RE.match(data["email"]): raise ApiError(400, "validation_error", "Invalid email")
+    require_fields(data, ["emp_code", "name", "department_id", "designation"])
+    if data.get("email") and not EMAIL_RE.match(data["email"]): raise ApiError(400, "validation_error", "Invalid email")
     if any(e["emp_code"].lower() == data["emp_code"].lower() and e["id"] != current_id for e in existing):
         raise ApiError(409, "conflict", "Employee code already exists")
-    if any(e["email"].lower() == data["email"].lower() and e["id"] != current_id for e in existing):
+    if data.get("email") and any(e.get("email") and e["email"].lower() == data["email"].lower() and e["id"] != current_id for e in existing):
         raise ApiError(409, "conflict", "Work email already exists")
     if data.get("pan") and not PAN_RE.match(data["pan"]): raise ApiError(400, "validation_error", "Invalid PAN format")
     if data.get("aadhaar") and not AADHAAR_RE.match(str(data["aadhaar"]).replace(" ", "")):

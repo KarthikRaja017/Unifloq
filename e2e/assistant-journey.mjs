@@ -17,16 +17,18 @@ const audit = async (name) => {
   const a = await page.evaluate(() => {
     const bad = [];
     document.querySelectorAll('*').forEach(el => {
-      if (el.classList?.contains('assistant-messages')) return; // chat scroll is expected
+      if (el.tagName === 'MAIN') return; // shell content scroller; header/sidebar fixed
+      if (/assistant-messages|chat-messages|wk-chat|conv-list|thread|dd-list|search-results|notif/.test(String(el.className || ''))) return;
       const s = getComputedStyle(el);
       if ((s.overflowY === 'auto' || s.overflowY === 'scroll' || s.overflowX === 'auto' || s.overflowX === 'scroll') && el !== document.documentElement && el !== document.body) {
         if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) bad.push(String(el.className || el.tagName));
       }
     });
     return { nested: bad.slice(0, 5), hOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-      broken: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src) };
+      broken: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src),
+      selects: document.querySelectorAll('select').length };
   });
-  check(`audit ${name}: no inner scrollbar/overflow/broken img`, a.nested.length === 0 && !a.hOverflow && a.broken.length === 0, JSON.stringify(a));
+  check(`audit ${name}: no inner scrollbar/overflow/broken img/native select`, a.nested.length === 0 && !a.hOverflow && a.broken.length === 0 && a.selects === 0, JSON.stringify(a));
 };
 
 async function openChat() {
@@ -51,6 +53,14 @@ async function ask(text, waitText) {
   }
   return page.getByTestId('assistant-messages').innerText();
 }
+// Custom dropdown role switcher (no native <select> anywhere)
+async function pickRole(value) {
+  await closeChat();
+  await page.getByTestId('role-switcher').click();
+  await page.waitForTimeout(300);
+  await page.getByTestId(`role-switcher-option-${value}`).click();
+  await page.waitForTimeout(500);
+}
 const closeChat = async () => {
   if (await page.getByTestId('assistant-panel').count()) await page.getByTestId('assistant-close').click();
 };
@@ -68,36 +78,46 @@ try {
   t = await ask('tomorrow', 'reason');
   check('leave flow asks reason', /reason/i.test(t));
   t = await ask('family function', 'Confirm to submit');
-  check('leave confirmation card + balance', t.includes('Leave request') && t.includes('Balance'));
+  // No demo balance: honest not-recorded state on the confirm card
+  check('leave confirmation card + honest balance', t.includes('Leave request LV-') && /No leave balance recorded yet/.test(t));
   await page.screenshot({ path: `${SHOT}/desktop-assistant-leave.png` });
   await page.getByTestId('assistant-confirm').last().click();
   t = await page.waitForFunction(() =>
     document.querySelector('[data-testid="assistant-messages"]')?.innerText.includes('submitted'))
     .then(() => page.getByTestId('assistant-messages').innerText());
   check('leave submitted by chat', /Leave LV-\d+ submitted/.test(t));
+  const myLeaveId = t.match(/Leave (LV-\d+) submitted/)?.[1];
 
   // 2. Queries from data
   t = await ask('my leave balance', 'leave balance');
-  check('balance query', /18 day/.test(t));
+  check('balance query honest-empty (no demo 18 days)', /No leave balance recorded yet/.test(t) && !/18 day/.test(t));
   t = await ask('who is on leave today?', 'leave');
   check('on-leave query', /leave/i.test(t));
-  t = await ask('Satheesh email', 'satheesh@');
-  check('employee lookup', t.includes('satheesh@'));
+  t = await ask('Satheesh email', 'Satheesh');
+  // Core members ship name+role only: email is honestly blank, never invented
+  check('employee lookup honest-empty email', t.includes('Satheesh') && /Email: —/.test(t) && !/@/.test(t.split('Satheesh email').pop()));
   t = await ask('attendance today', 'clock');
   check('attendance query', /clock|Shift/i.test(t));
   t = await ask('pending approvals', 'pending');
   check('pending approvals query', /pending/i.test(t));
 
-  // 3. Approve leave by chat (Madhu LV-1042)
-  t = await ask('approve LV-1042', 'Approved leave LV-1042');
-  await page.getByTestId('assistant-confirm').last().click();
-  await page.waitForTimeout(600);
-  t = await page.getByTestId('assistant-messages').innerText();
-  check('approve leave by chat', t.includes('LV-1042 approved'));
+  // 3. Approve by chat: no demo pending leave exists. Own request must be
+  // refused (no self-approval); unknown ID must ask which request.
+  t = await ask(`approve ${myLeaveId}`, 'No self-approval');
+  check('self-approval refused by chat', /No self-approval/.test(t));
+  t = await ask('approve LV-9999', 'Which request');
+  check('unknown leave ID handled', /Which request\? Say its ID/.test(t));
 
-  // 4. Payroll query + master change by chat
+  // 4. Payroll: honest-empty first, then record real salaries in Payroll UI
+  t = await ask('my payslip', 'No payroll data yet');
+  check('payslip honest-empty before salary recorded', /No payroll data yet/.test(t));
+  await closeChat();
+  await page.goto(BASE + '/payroll', { waitUntil: 'networkidle' });
+  await page.getByTestId('salary-gross-emp-001').fill('180000');
+  await page.getByTestId('salary-gross-emp-004').fill('120000');
+  await page.waitForTimeout(500);
   t = await ask('my payslip', 'Net pay');
-  check('payslip summary card', t.includes('Net pay'));
+  check('payslip summary card after salary recorded', t.includes('Net pay'));
   t = await ask('set invoice prefix to ORY-INV', 'Master change');
   await page.getByTestId('assistant-confirm').last().click();
   await page.waitForTimeout(600);
@@ -122,8 +142,7 @@ try {
   check('new employee in directory', (await page.locator('body').innerText()).includes('Priya Nair'));
 
   // 6. Confidentiality: employee role asks CEO salary -> refused
-  await page.getByTestId('role-switcher').selectOption('employee');
-  await page.waitForTimeout(500);
+  await pickRole('employee');
   check('employee role: Connected Apps tab hidden',
     await page.getByTestId('nav-products').count() === 0);
   t = await ask('what is Karthik Raja salary?', 'confidential');
@@ -134,13 +153,11 @@ try {
   await closeChat();
 
   // 7. Finance role can see salary
-  await page.getByTestId('role-switcher').selectOption('finance');
-  await page.waitForTimeout(500);
+  await pickRole('finance');
   t = await ask('payroll net for Satheesh', 'Net pay');
   check('finance asks salary allowed', t.includes('Net pay'));
   await closeChat();
-  await page.getByTestId('role-switcher').selectOption('');
-  await page.waitForTimeout(500);
+  await pickRole('');
 
   // 8. Admin enables EasyBillz connector + grants Employee orders+revenue
   await page.goto(BASE + '/products', { waitUntil: 'networkidle' });
@@ -150,23 +167,23 @@ try {
   await page.getByTestId('scope-easybillz-employee-orders').check();
   await page.getByTestId('scope-easybillz-employee-revenue').check();
   await page.waitForTimeout(500);
-  check('EasyBillz widget shows demo KPIs',
-    (await page.getByTestId('product-easybillz').innerText()).includes('demo'));
+  const ebText = await page.getByTestId('product-easybillz').innerText();
+  check('EasyBillz widget honest-empty (no demo KPIs, not Connected)',
+    /No live data yet/.test(ebText) && !/48,250/.test(ebText) && /Not connected/.test(ebText), ebText.slice(0, 200));
   await audit('products desktop');
   await page.screenshot({ path: `${SHOT}/desktop-connected-apps.png`, fullPage: true });
 
   // 9. Employee now sees tab + chat answer with demo label
-  await page.getByTestId('role-switcher').selectOption('employee');
-  await page.waitForTimeout(600);
+  await pickRole('employee');
   check('employee now sees Connected Apps tab', await page.getByTestId('nav-products').count() === 1);
-  t = await ask('EasyBillz revenue today', 'demo');
-  check('employee EasyBillz answer demo-labelled', /48,250/.test(t) && /demo/i.test(t));
+  t = await ask('EasyBillz revenue today', 'no data');
+  check('employee EasyBillz answer honest-empty (no invented revenue)',
+    /not connected yet — no data|no live API data/i.test(t) && !/48,250/.test(t));
   t = await ask('Trivon occupancy', "isn't connected");
   check('employee Trivon still refused', /isn't connected|permission/i.test(t));
   await page.screenshot({ path: `${SHOT}/desktop-assistant-chat.png` });
   await closeChat();
-  await page.getByTestId('role-switcher').selectOption('');
-  await page.waitForTimeout(500);
+  await pickRole('');
 
   // 10. Connectors page screenshot + audit
   await page.goto(BASE + '/master/connectors', { waitUntil: 'networkidle' });

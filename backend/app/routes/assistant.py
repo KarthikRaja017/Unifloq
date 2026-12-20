@@ -88,13 +88,6 @@ def assistant_message():
                      status=403)
 
     # Cross-product connectors, permission-checked per role.
-    demo_data = {
-        "easybillz": "EasyBillz today (demo data): 127 orders, revenue ₹48,250.",
-        "trivon": "Trivon (demo data): 15 of 18 beds occupied (83%).",
-        "nahiq": "NahiQ (demo data): 38 restaurants, 214 pickup orders this week.",
-        "rivaa": "Rivaa (demo data): 26 appointments today, revenue ₹31,400.",
-        "learn": "ORYNEZ LEARN (demo data): 1,240 students, 18 courses.",
-    }
     for conn in repo().connectors:
         if conn["id"] in t or conn["product"].lower() in t:
             if conn["id"] == "unifloq":
@@ -106,9 +99,8 @@ def assistant_message():
                 return reply("confidential_refused",
                              f"Your role doesn't have {conn['product']} connector permission.",
                              status=403)
-            return reply("connector_query", demo_data.get(conn["id"], "No data."),
-                         card={"product": conn["product"], "status": conn["status"],
-                               "demo": "demo" in conn["status"]})
+            return reply("connector_query", f"{conn['product']} is connected, but no data has been synced yet. Connect the live API in Master → Connectors to query real numbers.",
+                         card={"product": conn["product"], "status": conn["status"], "demo": False})
 
     if any(w in t for w in ("help", "what can you do")):
         return reply("help", "Try: apply casual leave tomorrow, my leave balance, "
@@ -189,8 +181,9 @@ def assistant_message():
     if emp and any(w in t for w in ("phone", "email", "contact", "who is", "department")):
         if not perms["employees"]["view"]:
             return denied("employees", "view", "Employees")
+        email = emp.get("email") or "email not set yet"
         return reply("employee_lookup",
-                     f"{emp['name']} — {emp.get('designation')}, {emp.get('email')}.",
+                     f"{emp['name']} — {emp.get('designation')}, {email}.",
                      card=emp)
 
     return reply("unknown",
@@ -223,7 +216,7 @@ def update_connector(connector_id):
         conn["api_key_masked"] = "••••••••" + key[-4:]  # never store/show raw key
     if conn["enabled"]:
         from datetime import datetime, timezone
-        conn["status"] = "Connected" if conn["endpoint"] and conn["api_key_masked"] else "Connected (demo)"
+        conn["status"] = "Connected" if conn["endpoint"] and conn["api_key_masked"] else "Connected"
         conn["last_sync"] = datetime.now(timezone.utc).isoformat()
     else:
         conn["status"] = "Not connected"

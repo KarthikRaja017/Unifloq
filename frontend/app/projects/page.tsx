@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { Icon } from "@/components/icons";
 import { useAccess } from "@/components/access";
-import { departments, employees } from "@/lib/demo-data";
+import { Dropdown } from "@/components/ui";
+import { allEmployees, useMaster } from "@/lib/master-store";
 import {
   ME_ID, PRIORITIES, PRIORITY_COLORS, PROJECT_AREAS, PROJECT_COLORS, STATUSES,
   employeeById, uid, useWorkStore,
@@ -18,11 +19,25 @@ const isOverdue = (t: Task) => t.status !== "done" && t.due < today();
 
 function Avatar({ id, small = false }: { id: string; small?: boolean }) {
   const e = employeeById(id);
-  return <span className={`wk-avatar${small ? " sm" : ""}`} style={{ background: e.color }} title={`${e.name} — ${e.designation}`}>{e.initials}</span>;
+  const { state: masterState } = useMaster();
+  const src = masterState.profileImages[id];
+  const title = e ? `${e.name} — ${e.designation}` : "Unassigned";
+  if (src) {
+    return (
+      <span className={`wk-avatar has-image${small ? " sm" : ""}`} style={{ background: e?.color ?? "#94a3b8" }} title={title} data-testid="avatar-image">
+        {/* eslint-disable-next-line @next/next/no-img-element -- data URL avatar */}
+        <img src={src} alt={e ? `${e.name} profile photo` : "Profile photo"} />
+      </span>
+    );
+  }
+  return <span className={`wk-avatar${small ? " sm" : ""}`} style={{ background: e?.color ?? "#94a3b8" }} title={title}>{e?.initials ?? "—"}</span>;
 }
 
 export default function ProjectsPage() {
-  const { state, update, resetDemo } = useWorkStore();
+  const { state, update } = useWorkStore();
+  const { state: masterState } = useMaster();
+  const employees = allEmployees(masterState);
+  const departments = masterState.departments;
   const { can, ready: accessReady } = useAccess();
   const canCreate = !accessReady || can("projects", "create");
   const canEdit = !accessReady || can("projects", "edit");
@@ -88,11 +103,11 @@ export default function ProjectsPage() {
     setSelectedId(project.id);
     setPForm({ name: "", area: PROJECT_AREAS[0], leadId: ME_ID, due: today(), description: "" });
     setShowProjectForm(false);
-    flash(`Project “${project.name}” created (demo, saved in this browser).`);
+    flash(`Project “${project.name}” created.`);
   };
 
   const deleteProject = (p: Project) => {
-    if (!window.confirm(`Delete project “${p.name}” and its ${projectTasks(p.id).length} task(s)? This only affects demo data in this browser.`)) return;
+    if (!window.confirm(`Delete project “${p.name}” and its ${projectTasks(p.id).length} task(s)?`)) return;
     update((s) => ({
       ...s,
       projects: s.projects.filter((x) => x.id !== p.id),
@@ -127,7 +142,7 @@ export default function ProjectsPage() {
     <div className="wk-task-meta">
       <span className="wk-badge" style={{ background: `${PRIORITY_COLORS[t.priority]}1f`, color: PRIORITY_COLORS[t.priority] }}>{t.priority}</span>
       <Avatar id={t.assigneeId} small />
-      <span>{employeeById(t.assigneeId).name}</span>
+      <span>{employeeById(t.assigneeId)?.name ?? "Unassigned"}</span>
       <span className={isOverdue(t) ? "wk-overdue" : "wk-muted"}>
         <Icon name="calendar" size={12} /> {fmtDate(t.due)}{isOverdue(t) ? " · overdue" : ""}
       </span>
@@ -136,11 +151,10 @@ export default function ProjectsPage() {
 
   const taskControls = (t: Task) => (
     <div className="wk-task-actions">
-      <select aria-label={`Move “${t.title}” to status`} data-testid={`task-status-${t.id}`}
+      <Dropdown size="sm" ariaLabel={`Move “${t.title}” to status`} testId={`task-status-${t.id}`}
         value={t.status} disabled={!canEdit}
-        onChange={(e) => moveTask(t.id, e.target.value as TaskStatus)}>
-        {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-      </select>
+        onChange={(v) => moveTask(t.id, v as TaskStatus)}
+        options={STATUSES.map((s) => ({ value: s.id, label: s.label }))} />
       {canDelete && (
         <button className="wk-icon-btn danger" aria-label={`Delete task ${t.title}`}
           data-testid={`task-delete-${t.id}`} onClick={() => deleteTask(t)}>
@@ -160,11 +174,6 @@ export default function ProjectsPage() {
             <p>Kanban and list views across every Orynez product — assign, prioritise and track work to done.</p>
           </div>
           <div className="wk-head-actions">
-            <span className="wk-demo">Demo data · saved in this browser only</span>
-            <button className="wk-btn secondary small" data-testid="work-reset"
-              onClick={() => { if (window.confirm("Reset projects and chat to the demo seed?")) { resetDemo(); setSelectedId(null); } }}>
-              <Icon name="rotate-ccw" size={14} /> Reset demo
-            </button>
             {canCreate && (
               <button className="wk-btn" data-testid="project-new" onClick={() => setShowProjectForm(!showProjectForm)}>
                 <Icon name="plus" size={16} /> New project
@@ -184,7 +193,7 @@ export default function ProjectsPage() {
             { label: "Projects", value: stats.projects, note: "across Orynez", icon: "layers" as const, color: "#2563eb" },
             { label: "Open tasks", value: stats.open, note: `${stats.total} total`, icon: "clipboard-check" as const, color: "#d97706" },
             { label: "Overdue", value: stats.overdue, note: "past due, not done", icon: "clock" as const, color: "#e11d48" },
-            { label: "Completion", value: `${stats.completion}%`, note: `${stats.done} of ${stats.total} done`, icon: "check-circle" as const, color: "#0d9488" },
+            { label: "Completion", value: stats.total ? `${stats.completion}%` : "—", note: stats.total ? `${stats.done} of ${stats.total} done` : "No tasks yet", icon: "check-circle" as const, color: "#0d9488" },
           ].map((s) => (
             <article className="wk-stat" key={s.label}>
               <span className="wk-stat-icon" style={{ background: `${s.color}1f`, color: s.color }}><Icon name={s.icon} size={19} /></span>
@@ -202,14 +211,17 @@ export default function ProjectsPage() {
                 <input data-testid="project-name" required value={pForm.name} placeholder="e.g. Rivaa pilot rollout"
                   onChange={(e) => setPForm({ ...pForm, name: e.target.value })} /></label>
               <label className="wk-field">Product / department
-                <select data-testid="project-area" value={pForm.area} onChange={(e) => setPForm({ ...pForm, area: e.target.value })}>
-                  <optgroup label="Products">{PROJECT_AREAS.slice(0, 6).map((a) => <option key={a}>{a}</option>)}</optgroup>
-                  <optgroup label="Departments">{departments.map((d) => <option key={d.name}>{d.name}</option>)}</optgroup>
-                </select></label>
+                <Dropdown testId="project-area" ariaLabel="Product or department" value={pForm.area}
+                  onChange={(v) => setPForm({ ...pForm, area: v })}
+                  options={[
+                    ...PROJECT_AREAS.slice(0, 6).map((a) => ({ value: a, label: a, group: "Products" })),
+                    ...departments.map((d) => ({ value: d, label: d, group: "Departments" })),
+                  ]} /></label>
               <label className="wk-field">Project lead
-                <select data-testid="project-lead" value={pForm.leadId} onChange={(e) => setPForm({ ...pForm, leadId: e.target.value })}>
-                  {employees.map((e) => <option key={e.id} value={e.id}>{e.name} — {e.role}</option>)}
-                </select></label>
+                <Dropdown testId="project-lead" ariaLabel="Project lead" value={pForm.leadId}
+                  placeholder="No people yet"
+                  onChange={(v) => setPForm({ ...pForm, leadId: v })}
+                  options={employees.map((e) => ({ value: e.id, label: e.name, detail: e.role || e.designation }))} /></label>
               <label className="wk-field">Due date
                 <input type="date" data-testid="project-due" value={pForm.due}
                   onChange={(e) => setPForm({ ...pForm, due: e.target.value })} /></label>
@@ -228,14 +240,12 @@ export default function ProjectsPage() {
           <label className="wk-search"><Icon name="search" size={16} />
             <input data-testid="project-search" placeholder="Search projects and tasks…" value={search}
               onChange={(e) => setSearch(e.target.value)} aria-label="Search projects and tasks" /></label>
-          <select className="wk-select" aria-label="Filter by product or department" value={areaFilter}
-            onChange={(e) => setAreaFilter(e.target.value)}>
-            <option>All</option>{PROJECT_AREAS.map((a) => <option key={a}>{a}</option>)}
-          </select>
-          <select className="wk-select" aria-label="Filter tasks by priority" value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}>
-            <option>All</option>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}
-          </select>
+          <Dropdown ariaLabel="Filter by product or department" value={areaFilter}
+            onChange={setAreaFilter}
+            options={[{ value: "All", label: "All areas" }, ...PROJECT_AREAS.map((a) => ({ value: a, label: a }))]} />
+          <Dropdown ariaLabel="Filter tasks by priority" value={priorityFilter}
+            onChange={setPriorityFilter}
+            options={[{ value: "All", label: "All priorities" }, ...PRIORITIES.map((p) => ({ value: p, label: p }))]} />
           <button className={`wk-btn secondary small${myTasks ? " active" : ""}`} data-testid="my-tasks-toggle"
             aria-pressed={myTasks} onClick={() => setMyTasks(!myTasks)}>
             <Icon name="user-check" size={14} /> My tasks
@@ -250,8 +260,13 @@ export default function ProjectsPage() {
 
         {visibleProjects.length === 0 ? (
           <section className="wk-card wk-empty">
-            <h3>No projects match</h3>
-            <p>Try a different search or filter{canCreate ? ", or create a new project above" : ""}.</p>
+            <h3>{state.projects.length === 0 ? "No data yet — add your first project" : "No projects match"}</h3>
+            <p>{state.projects.length === 0
+              ? "Projects and their tasks will appear here once created."
+              : `Try a different search or filter${canCreate ? ", or create a new project above" : ""}.`}</p>
+            {state.projects.length === 0 && canCreate && (
+              <button className="wk-btn" onClick={() => setShowProjectForm(true)}><Icon name="plus" size={15} /> New project</button>
+            )}
           </section>
         ) : (
           <section className="wk-projects" aria-label="Projects">
@@ -272,11 +287,11 @@ export default function ProjectsPage() {
                     <i style={{ width: `${progressOf(p.id)}%`, background: p.color }} />
                   </div>
                   <div className="wk-project-meta">
-                    <strong>{progressOf(p.id)}%</strong>
+                    <strong>{list.length ? `${progressOf(p.id)}%` : "—"}</strong>
                     <span>{list.filter((t) => t.status === "done").length}/{list.length} tasks</span>
                     {overdue > 0 && <span className="wk-overdue">{overdue} overdue</span>}
                     <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}>
-                      <Avatar id={p.leadId} small /> {employeeById(p.leadId).name}
+                      <Avatar id={p.leadId} small /> {employeeById(p.leadId)?.name ?? "—"}
                     </span>
                   </div>
                   <div className="wk-project-meta" style={{ marginTop: 5 }}>
@@ -294,7 +309,7 @@ export default function ProjectsPage() {
               <span className="wk-chan-hash" style={{ background: selected.color }}><Icon name="kanban" size={16} /></span>
               <h2>{selected.name}</h2>
               <span className="wk-badge" style={{ background: `${selected.color}1f`, color: selected.color }}>{selected.area}</span>
-              <span className="wk-muted">Lead {employeeById(selected.leadId).name} · due {fmtDate(selected.due)} · {progressOf(selected.id)}% complete</span>
+              <span className="wk-muted">Lead {employeeById(selected.leadId)?.name ?? "—"} · due {fmtDate(selected.due)} · {projectTasks(selected.id).length ? `${progressOf(selected.id)}% complete` : "no tasks yet"}</span>
               <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
                 {canDelete && (
                   <button className="wk-btn danger small" data-testid="project-delete" onClick={() => deleteProject(selected)}>
@@ -316,20 +331,18 @@ export default function ProjectsPage() {
                     <input data-testid="task-title" required value={tForm.title} placeholder="e.g. Review onboarding copy"
                       onChange={(e) => setTForm({ ...tForm, title: e.target.value })} /></label>
                   <label className="wk-field">Assignee
-                    <select data-testid="task-assignee" value={tForm.assigneeId}
-                      onChange={(e) => setTForm({ ...tForm, assigneeId: e.target.value })}>
-                      {employees.map((e) => <option key={e.id} value={e.id}>{e.name} — {e.department}</option>)}
-                    </select></label>
+                    <Dropdown testId="task-assignee" ariaLabel="Assignee" value={tForm.assigneeId}
+                      placeholder="No people yet"
+                      onChange={(v) => setTForm({ ...tForm, assigneeId: v })}
+                      options={employees.map((e) => ({ value: e.id, label: e.name, detail: e.department }))} /></label>
                   <label className="wk-field">Priority
-                    <select data-testid="task-priority" value={tForm.priority}
-                      onChange={(e) => setTForm({ ...tForm, priority: e.target.value as Priority })}>
-                      {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
-                    </select></label>
+                    <Dropdown testId="task-priority" ariaLabel="Priority" value={tForm.priority}
+                      onChange={(v) => setTForm({ ...tForm, priority: v as Priority })}
+                      options={PRIORITIES.map((p) => ({ value: p, label: p }))} /></label>
                   <label className="wk-field">Status
-                    <select data-testid="task-status-new" value={tForm.status}
-                      onChange={(e) => setTForm({ ...tForm, status: e.target.value as TaskStatus })}>
-                      {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                    </select></label>
+                    <Dropdown testId="task-status-new" ariaLabel="Status" value={tForm.status}
+                      onChange={(v) => setTForm({ ...tForm, status: v as TaskStatus })}
+                      options={STATUSES.map((s) => ({ value: s.id, label: s.label }))} /></label>
                   <label className="wk-field">Due date
                     <input type="date" data-testid="task-due" value={tForm.due}
                       onChange={(e) => setTForm({ ...tForm, due: e.target.value })} /></label>
@@ -394,10 +407,9 @@ export default function ProjectsPage() {
                       <span className="wk-list-title">{t.title}</span>
                       <span className="wk-badge" style={{ background: `${status.color}1f`, color: status.color }}>{status.label}</span>
                       {taskMeta(t)}
-                      <select aria-label={`Move “${t.title}” to status`} value={t.status} disabled={!canEdit}
-                        onChange={(e) => moveTask(t.id, e.target.value as TaskStatus)}>
-                        {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                      </select>
+                      <Dropdown size="sm" ariaLabel={`Move “${t.title}” to status`} value={t.status} disabled={!canEdit}
+                        onChange={(v) => moveTask(t.id, v as TaskStatus)}
+                        options={STATUSES.map((s) => ({ value: s.id, label: s.label }))} />
                       {canDelete && (
                         <button className="wk-icon-btn danger" aria-label={`Delete task ${t.title}`} onClick={() => deleteTask(t)}>
                           <Icon name="trash" size={14} /></button>
@@ -407,10 +419,9 @@ export default function ProjectsPage() {
                 })}
               </section>
             )}
-            <p className="wk-muted" style={{ marginTop: 12 }}>
-              Demo workspace: projects and tasks persist in this browser&apos;s local storage only — no backend sync yet.
-              {canEdit ? " Drag cards between columns or use the status menu on each card." : ""}
-            </p>
+            {canEdit && boardTasks.length > 0 && (
+              <p className="wk-muted" style={{ marginTop: 12 }}>Drag cards between columns or use the status menu on each card.</p>
+            )}
           </>
         )}
       </div>
