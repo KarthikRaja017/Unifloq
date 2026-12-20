@@ -1,0 +1,2 @@
+import { ModulePlaceholder } from "@/components/module-placeholder";
+export default function ProjectsPage() { return <ModulePlaceholder eyebrow="Module 3" title="Project management" text="Projects, sprints, tasks, milestones and team workload across every Orynez product." variant="projects" features={["Kanban, list, Gantt and My Tasks views", "Sprints, labels, dependencies and time logs", "Velocity, burndown and workload reporting", "Task assignment notifications"]} />; }

@@ -1,0 +1,2 @@
+import { ModulePlaceholder } from "@/components/module-placeholder";
+export default function ChatPage() { return <ModulePlaceholder eyebrow="Module 4" title="Team chat" text="Channels, direct messages, threads and notifications powered by Socket.io." variant="chat" features={["Channels, DMs, group DMs and threads", "Reactions, pins, search and presence", "Payslip, leave and task notifications", "New joiners auto-added to #general"]} />; }

@@ -1,0 +1,2 @@
+import { ModulePlaceholder } from "@/components/module-placeholder";
+export default function PayrollPage() { return <ModulePlaceholder eyebrow="Module 2" title="Payroll & payslips" text="Salary structures, payroll runs, statutory calculations and payslip delivery." variant="payroll" features={["PF, ESI, professional tax, TDS and HRA calculations with unit tests", "Preview, override, process and lock payroll runs", "Payslip PDF/email and bank export", "Attendance LOP flows in automatically"]} />; }
