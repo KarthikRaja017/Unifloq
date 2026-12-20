@@ -88,3 +88,59 @@ See the `.env.example` files. Never commit real values.
 `frontend/public/unifloq-logo.webp` is the final approved logo (clean uq + arrow).
 Binary files cannot always be pushed through the GitHub connector — if the logo or
 illustration sample is missing after push, add them with a normal `git add` commit.
+
+## Backend Phase 2 — master, payroll, invoices, clock-in/out
+
+Pure calc engine `backend/app/services/payroll.py` (no Flask/I/O):
+Basic 50% of gross, HRA 40% of Basic, Special = remainder; PF 12% of Basic
+with wage cap ₹15,000 / max ₹1,800; ESI 0.75% employee + 3.25% employer only
+when gross ≤ ₹21,000; Professional Tax from configurable TN-like slabs
+(monthly equivalents 0/17/39/85/127/183); TDS new-regime FY 2024-25 on
+annualised gross − ₹75,000 standard deduction, 87A rebate to ₹7L, +4% cess,
+÷12; LOP pro-rata over standard days (30); net, employer PF/ESI, CTC;
+Indian-system amount-in-words; GST invoice totals (CGST+SGST or IGST).
+Geofence/PIN: `services/geo.py` (haversine) + `services/pin.py` (Werkzeug
+hashing). All rules live in mutable master settings — change them via the
+API, not code.
+
+Endpoints (existing `/api/v1` prefix, standard error/pagination shapes;
+master writes admin-only, payroll/invoice writes admin/hr/finance):
+
+- `GET/PUT /master`, `GET/PUT /master/payroll-rules`
+- `POST /payroll/run` `{month, items:[{employee_id, gross?, lop_days?}]}` ·
+  `GET /payroll/runs` · `GET /payroll/runs/:id`
+- `GET /payslips` · `GET /payslips/:id` (full document data, invoice number
+  from master prefix/counter, net in words; employees see only their own)
+- `POST /invoices` (from `payslip_id`, `items`, or `amount` + GST) ·
+  `GET /invoices` · `GET /invoices/:id`
+- `POST /attendance/clock-in|clock-out` `{employee_id, pin, lat, lng, method}`
+  — PIN hash + geofence validated; outside/missing location → 422 with
+  `distance_m` when master `require_location` is on · `GET /attendance/today`
+- `POST /webauthn/challenge` (stub: issues challenge) · `POST /webauthn/verify`
+  (501 `not_implemented`; production design is py_webauthn against
+  `webauthn_credentials`)
+
+Demo mode is in-memory; seeded employee attendance PIN is `1234` (hashed).
+Supabase: run `supabase/migrations/002_master_payroll_attendance.sql` after
+001 (see `supabase/RUN-FIRST.md`). Production gaps: Supabase-backed
+repository + JWT verification (demo RBAC headers today), WebAuthn
+verification, PIN lockout/rate-limiting, TDS marginal relief/surcharge,
+payslip PDF/email, atomic invoice-number allocation in Postgres.
+
+
+## Unifloq Assistant (free, in-house) + Connected Apps
+- Floating "Ask Unifloq" chatbot: own rule-based engine
+  (`frontend/lib/assistant/engine.ts`, backend mirror
+  `POST /api/v1/assistant/message`). **No API keys, no external LLM,
+  no network calls.** Multi-turn leave application, add employee/
+  department/note by chat, approve/reject leave, payroll/payslip,
+  attendance, holidays, Master changes, navigation, undo.
+- Role + field-level confidentiality: other people's salary/bank/PAN/
+  Aadhaar/phone/leave reasons/location are refused unless own data or
+  Finance/HR/SuperAdmin with permission. Secrets are never asked in chat.
+- **Connected Apps** tab: NahiQ, EasyBillz, Trivon, Rivaa, ORYNEZ LEARN
+  with connect/disconnect, KPI widgets, open-app deep link, per-role
+  data scopes; Master → Connectors holds endpoint + masked API keys.
+  Demo data is labelled until live APIs connect. Architecture/plan:
+  `docs/CONNECTED-APPS-PLAN.md`.
+- E2E: `e2e/assistant-journey.mjs` (30 checks).
