@@ -5,7 +5,7 @@
  * Voice input uses browser SpeechRecognition when available.
  */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAccess } from "./access";
 import { Avatar } from "./shell";
@@ -36,6 +36,7 @@ let msgId = 1;
 
 export function Assistant() {
   const router = useRouter();
+  const pathname = usePathname();
   const { state, update, addPayrollRun } = useMaster();
   const { can, role, isViewAs } = useAccess();
   const [open, setOpen] = useState(false);
@@ -161,6 +162,10 @@ export function Assistant() {
     rec.onend = () => setListening(false);
     rec.start();
   };
+
+  // Team Chat has its own full-height composer bottom-right; the FAB/panel
+  // would cover its Send button, so the assistant steps aside there.
+  if (pathname === "/chat") return null;
 
   if (!open) {
     return (

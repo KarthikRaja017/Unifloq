@@ -69,13 +69,18 @@ export default function AttendancePage() {
   );
   const presentIds = new Set(todaysRecords.map((r) => r.employeeId));
 
-  const distance = coords ? haversineMeters(coords.lat, coords.lng, cfg.lat, cfg.lng) : null;
+  // Office lat/lng 0,0 = not configured in Master yet: no geofence check
+  // applies (never measure distance to 0,0 and flag people outside).
+  const officeConfigured = !(cfg.lat === 0 && cfg.lng === 0);
+  const distance = coords && officeConfigured ? haversineMeters(coords.lat, coords.lng, cfg.lat, cfg.lng) : null;
   const within = distance !== null ? distance <= cfg.radiusM : null;
-  const locationStatus = !coords
-    ? "Location not captured"
-    : within
-      ? `Inside geofence · ${distance} m from office`
-      : `Outside geofence · ${distance} m from office (radius ${cfg.radiusM} m)`;
+  const locationStatus = !officeConfigured
+    ? "Office location not configured in Master — no geofence check"
+    : !coords
+      ? "Location not captured"
+      : within
+        ? `Inside geofence · ${distance} m from office`
+        : `Outside geofence · ${distance} m from office (radius ${cfg.radiusM} m)`;
   const attendanceStatus = openRecord
     ? `Present · clocked in ${timeLabel(openRecord.clockIn)}`
     : todaysRecords.some((r) => r.employeeId === employeeId)
@@ -86,6 +91,10 @@ export default function AttendancePage() {
     try {
       const c = await captureLocation();
       setCoords(c);
+      if (!officeConfigured) {
+        setLocationMsg("Location captured. Office location isn't configured in Master yet, so no geofence check applies.");
+        return c;
+      }
       const d = haversineMeters(c.lat, c.lng, cfg.lat, cfg.lng);
       setLocationMsg(
         d <= cfg.radiusM
@@ -155,7 +164,7 @@ export default function AttendancePage() {
     if (cfg.requireLocation && !used) {
       showToast("Location could not be captured — clock-in recorded and flagged for admin verification.", true);
     }
-    const dist = used ? haversineMeters(used.lat, used.lng, cfg.lat, cfg.lng) : null;
+    const dist = used && officeConfigured ? haversineMeters(used.lat, used.lng, cfg.lat, cfg.lng) : null;
     const inside = dist !== null ? dist <= cfg.radiusM : null;
     const now = new Date();
     const [sh, sm] = cfg.shiftStart.split(":").map(Number);
@@ -227,7 +236,9 @@ export default function AttendancePage() {
     <Shell>
       <PageHeader
         eyebrow="Employee management" title="Attendance"
-        text={`Clock in with PIN or phone biometric, verified against the ${cfg.officeName.replace(/\s*\(demo\)/i, "")} geofence (${cfg.radiusM} m). Records feed present status across Unifloq.`}
+        text={officeConfigured
+          ? `Clock in with PIN or phone biometric, verified against the ${cfg.officeName.replace(/\s*\(demo\)/i, "")} geofence (${cfg.radiusM} m). Records feed present status across Unifloq.`
+          : "Clock in with PIN or phone biometric. Office location isn't configured in Master yet, so no geofence check applies. Records feed present status across Unifloq."}
         action={!ready || can("master", "view") ? <Link className="button secondary" href="/master"><Icon name="settings" size={17} /> Geofence settings</Link> : undefined}
       />
 
@@ -297,7 +308,9 @@ export default function AttendancePage() {
             <h2 style={{ margin: 0 }}>Location &amp; geofence</h2>
           </div>
           <p className="muted" style={{ marginTop: 0 }}>
-            {cfg.officeName.replace(/\s*\(demo\)/i, "")} · {cfg.lat.toFixed(4)}, {cfg.lng.toFixed(4)} · radius {cfg.radiusM} m.
+            {officeConfigured
+              ? `${cfg.officeName.replace(/\s*\(demo\)/i, "")} · ${cfg.lat.toFixed(4)}, ${cfg.lng.toFixed(4)} · radius ${cfg.radiusM} m.`
+              : "Office location not configured yet — set latitude/longitude in Master to enable the geofence."}
             Location needs browser permission; it is captured on demand and automatically on clock-in.
           </p>
           <svg className="geofence-svg" viewBox="0 0 220 220" role="img" aria-label="Geofence map">
@@ -322,7 +335,7 @@ export default function AttendancePage() {
             )}
           </svg>
           <p className="status-line" data-testid="location-status">
-            <span className={`badge ${!coords ? "info" : within ? "" : "outside"}`}>{locationStatus}</span>
+            <span className={`badge ${within === null ? "info" : within ? "" : "outside"}`}>{locationStatus}</span>
           </p>
           <p className="muted" data-testid="location-message">{locationMsg}</p>
           {coords && (

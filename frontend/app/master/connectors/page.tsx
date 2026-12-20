@@ -27,7 +27,7 @@ export default function ConnectorsPage() {
     patch(c.id, {
       enabled: true,
       apiKeyMasked: key ? maskKey(key) : c.apiKeyMasked,
-      status: c.endpoint && key ? "Connected" : "Connected",
+      status: c.endpoint && key ? "Connected" : "Not connected",
       lastSync: new Date().toISOString(),
     });
     setKeys((k) => ({ ...k, [c.id]: "" }));

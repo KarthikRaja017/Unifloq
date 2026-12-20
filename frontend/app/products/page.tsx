@@ -104,7 +104,7 @@ export default function ProductsPage() {
                   {isAdmin && (
                     <button className="button secondary" data-testid={`product-toggle-${c.id}`}
                       onClick={() => {
-                        patch(c.id, { enabled: !c.enabled, status: !c.enabled ? "Connected" : "Not connected", lastSync: !c.enabled ? new Date().toISOString() : c.lastSync });
+                        patch(c.id, { enabled: !c.enabled, status: !c.enabled && c.endpoint ? "Connected" : "Not connected", lastSync: !c.enabled && c.endpoint ? new Date().toISOString() : c.lastSync });
                         setToast(`${c.product} ${!c.enabled ? "enabled — add its API endpoint to go live" : "disconnected"}.`);
                       }}>
                       {c.enabled ? "Disconnect" : "Connect"}

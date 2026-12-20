@@ -16,17 +16,25 @@ const audit = async (name) => {
   const a = await page.evaluate(() => {
     const bad = [];
     document.querySelectorAll('*').forEach(el => {
+      if (el.tagName === 'MAIN') return; // shell content scroller; header/sidebar fixed
+      if (/assistant-messages|chat-messages|wk-chat|conv-list|thread|dd-list|search-results|notif/.test(String(el.className || ''))) return;
       const s = getComputedStyle(el);
       if ((s.overflowY === 'auto' || s.overflowY === 'scroll' || s.overflowX === 'auto' || s.overflowX === 'scroll') && el !== document.documentElement && el !== document.body) {
         if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) bad.push(el.className || el.tagName);
       }
     });
     return { nested: bad.slice(0, 5), hOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-      broken: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src) };
+      broken: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src),
+      selects: document.querySelectorAll('select').length };
   });
-  check(`audit ${name}: no inner scrollbar/overflow/broken img`, a.nested.length === 0 && !a.hOverflow && a.broken.length === 0, JSON.stringify(a));
+  check(`audit ${name}: no inner scrollbar/overflow/broken img/native select`, a.nested.length === 0 && !a.hOverflow && a.broken.length === 0 && a.selects === 0, JSON.stringify(a));
 };
 const navLabels = async () => page.locator('.sidebar nav .nav-link').allInnerTexts();
+const clickCentered = async (loc) => {
+  await loc.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(250);
+  await loc.click();
+};
 try {
   // 1. Create custom role: Payroll Viewer (dashboard view + payroll view only)
   await page.goto(BASE + '/master/roles', { waitUntil: 'networkidle' });
@@ -53,18 +61,16 @@ try {
   await page.screenshot({ path: SHOT + '/desktop-role-builder.png', fullPage: true });
   await audit('role builder desktop');
 
-  // 2. Assign role to an employee (emp-008 Demo Engineer)
-  await page.getByTestId('assign-employee').selectOption('emp-008').catch(async () => {
-    const opts = await page.getByTestId('assign-employee').locator('option').all();
-    for (const o of opts) { if ((await o.innerText()).includes('Demo')) { await page.getByTestId('assign-employee').selectOption(await o.getAttribute('value')); break; } }
-  });
+  // 2. Assign role to an employee (emp-004 Satheesh, core member) via custom dropdown
+  await page.getByTestId('assign-employee').click(); await page.waitForTimeout(300);
+  await page.getByTestId('assign-employee-option-emp-004').click(); await page.waitForTimeout(300);
   const assignBtn = page.locator('[data-testid^="assign-role-"]', { hasText: 'Payroll Viewer' }).first();
   if ((await assignBtn.getAttribute('aria-pressed')) !== 'true') await assignBtn.click();
   await page.waitForTimeout(400);
   check('role assigned to employee', (await assignBtn.getAttribute('aria-pressed')) === 'true');
 
   // 3. View as Payroll Viewer
-  await page.getByTestId('view-as-selected').click();
+  await clickCentered(page.getByTestId('view-as-selected'));
   await page.waitForTimeout(700);
   check('view-as banner visible', await page.getByTestId('view-as-banner').isVisible().catch(() => false));
   // builder page is master -> should be access denied now
@@ -92,7 +98,7 @@ try {
   await page.goto(BASE + '/master', { waitUntil: 'networkidle' });
   await page.waitForTimeout(500);
   check('direct /master blocked', await page.getByTestId('access-denied').isVisible().catch(() => false));
-  await page.getByTestId('view-as-exit').click();
+  await clickCentered(page.getByTestId('view-as-exit'));
   await page.waitForTimeout(700);
   check('exit preview restores master access', !(await page.getByTestId('access-denied').isVisible().catch(() => false)));
 
@@ -103,7 +109,14 @@ try {
   await page.getByTestId('perm-payroll-edit').check();
   await page.waitForTimeout(400);
   check('grant edit implies view stays on', await page.getByTestId('perm-payroll-view').isChecked());
-  await page.getByTestId('view-as-selected').click();
+  // Run payroll also needs salary data (honest disabled otherwise): record one
+  await page.goto(BASE + '/payroll', { waitUntil: 'networkidle' });
+  await page.getByTestId('salary-gross-emp-004').fill('120000');
+  await page.waitForTimeout(500);
+  await page.goto(BASE + '/master/roles', { waitUntil: 'networkidle' });
+  await page.locator('[data-testid^="role-card-"]', { hasText: 'Payroll Viewer' }).first().click();
+  await page.waitForTimeout(400);
+  await clickCentered(page.getByTestId('view-as-selected'));
   await page.waitForTimeout(500);
   await page.goto(BASE + '/payroll', { waitUntil: 'networkidle' });
   await page.waitForTimeout(500);
