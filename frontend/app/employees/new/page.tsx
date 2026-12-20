@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { AccessDenied, useAccess } from "@/components/access";
 import { Illustration } from "@/components/illustrations";
 import { PageHeader, Shell } from "@/components/shell";
 import { departments } from "@/lib/demo-data";
+import { Icon } from "@/components/icons";
 const steps = ["Personal", "Employment", "Identity & documents", "Bank & payroll", "Emergency"];
 export default function NewEmployee() {
   const [step, setStep] = useState(0); const [done, setDone] = useState(false);
+  const { can, ready } = useAccess();
+  if (ready && !can("employees", "create")) return <Shell><AccessDenied page="employees" /></Shell>;
   return <Shell><PageHeader eyebrow="Employee management" title="Add employee" text="Guided onboarding with validation at every step. This demo does not submit or store personal data." />
     <div className="grid-2"><section className="card">
       <div className="wizard-steps">{steps.map((s, i) => <span key={s} className={i === step ? "active" : ""}>{i + 1}. {s}</span>)}</div>
@@ -18,7 +22,7 @@ export default function NewEmployee() {
         {step === 3 && <><label className="field">Bank name<input placeholder="Bank" /></label><label className="field">Account number<input inputMode="numeric" autoComplete="off" /></label><label className="field">IFSC<input placeholder="HDFC0001234" /></label><label className="field">Salary structure<select><option>Standard</option><option>Leadership</option><option>Intern</option></select></label></>}
         {step === 4 && <><label className="field">Emergency contact<input placeholder="Contact name" /></label><label className="field">Relationship<input placeholder="Parent / spouse / sibling" /></label><label className="field full">Emergency phone<input placeholder="+91…" /></label></>}
       </div><div className="form-actions"><button className="button secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
-      {step < steps.length - 1 ? <button className="button" onClick={() => setStep(step + 1)}>Continue →</button> : <button className="button teal" onClick={() => setDone(true)}>Review & create</button>}</div></>}
-    </section><aside className="card"><Illustration variant="people" /><h3>Onboarding checklist</h3><ul className="feature-list"><li>Unique employee code and work email</li><li>Department, manager and role assigned</li><li>Documents verified and stored securely</li><li>Payroll structure selected</li><li>Auto-added to #general after creation</li></ul></aside></div>
+      {step < steps.length - 1 ? <button className="button" onClick={() => setStep(step + 1)}>Continue <Icon name="arrow-right" size={16} /></button> : <button className="button teal" onClick={() => setDone(true)}>Review & create</button>}</div></>}
+    </section><aside className="card"><Illustration variant="people" /><h3>Onboarding checklist</h3><ul className="feature-list"><li><Icon name="check-circle" size={18} /><span>Unique employee code and work email</span></li><li><Icon name="check-circle" size={18} /><span>Department, manager and role assigned</span></li><li><Icon name="check-circle" size={18} /><span>Documents verified and stored securely</span></li><li><Icon name="check-circle" size={18} /><span>Payroll structure selected</span></li><li><Icon name="check-circle" size={18} /><span>Auto-added to #general after creation</span></li></ul></aside></div>
   </Shell>;
 }

@@ -1,6 +1,6 @@
 from flask import Blueprint, current_app, g, jsonify, request
 from ..audit import audit
-from ..auth import require_roles
+from ..auth import require_permission, require_roles
 from ..errors import ApiError
 from ..pagination import page_params, paginate
 from ..services.validation import parse_date, require_fields, validate_employee, validate_leave
@@ -19,7 +19,7 @@ def health():
 def list_departments():
     page, limit = page_params(); return jsonify(success=True, **paginate(repo().list_departments(), page, limit))
 @bp.post("/departments")
-@require_roles("admin", "hr")
+@require_permission("departments", "create")
 def create_department():
     data = body(); require_fields(data, ["name"])
     if any(d["name"].lower() == data["name"].lower() for d in repo().list_departments()):
@@ -37,7 +37,7 @@ def list_employees():
     rows.sort(key=lambda e: e["name"].lower())
     page, limit = page_params(); return jsonify(success=True, **paginate(rows, page, limit))
 @bp.post("/employees")
-@require_roles("admin", "hr")
+@require_permission("employees", "create")
 def create_employee():
     data = body(); validate_employee(data, repo().list_employees())
     allowed = {k: data.get(k) for k in ["emp_code", "name", "email", "department_id", "designation", "manager_id", "phone", "location", "joined_on"]}
@@ -50,7 +50,7 @@ def get_employee(employee_id):
     if not row: raise ApiError(404, "not_found", "Employee not found")
     return jsonify(success=True, data=row)
 @bp.patch("/employees/<employee_id>")
-@require_roles("admin", "hr")
+@require_permission("employees", "edit")
 def update_employee(employee_id):
     existing = repo().get_employee(employee_id)
     if not existing: raise ApiError(404, "not_found", "Employee not found")
@@ -92,7 +92,7 @@ def create_leave():
     row = repo().add_leave({**{k: data.get(k) for k in ["employee_id", "leave_type", "start_date", "end_date", "reason"]}, "days": days})
     audit("create", "leave_request", row["id"], new=row); return jsonify(success=True, data=row), 201
 @bp.post("/leaves/<leave_id>/decision")
-@require_roles("admin", "hr", "manager")
+@require_permission("leaves", "approve")
 def decide_leave(leave_id):
     data = body(); require_fields(data, ["decision"])
     if data["decision"] not in {"approved", "rejected"}: raise ApiError(400, "validation_error", "Decision must be approved or rejected")
