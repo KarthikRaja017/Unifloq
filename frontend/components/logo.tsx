@@ -1,9 +1,9 @@
 /**
- * Unifloq logo — inline SVG, no binary asset dependency.
+ * Unifloq logo - inline SVG, no binary asset dependency.
  *
  * Mark: a geometric lowercase "uq" in dark slate-blue (#1e3a5f);
  * the q's descender turns into a forward arrow (teal arrowhead),
- * for "one company, one flow — forward".
+ * for "one company, one flow - forward".
  */
 export function LogoMark({ size = 36, className = "" }: { size?: number; className?: string }) {
   return (

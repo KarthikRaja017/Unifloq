@@ -234,7 +234,7 @@ export function Dropdown({
   );
 }
 
-/** Honest professional empty state — never demo numbers. */
+/** Honest professional empty state - never demo numbers. */
 export function EmptyState({
   title, text, action, icon, testId, compact = false,
 }: {
@@ -259,4 +259,4 @@ export function EmptyState({
 
 /** Display helper: blank/unknown values render as an em dash. */
 export const dash = (v: string | number | null | undefined): string =>
-  v === null || v === undefined || (typeof v === "string" && !v.trim()) ? "—" : String(v);
+  v === null || v === undefined || (typeof v === "string" && !v.trim()) ? "-" : String(v);

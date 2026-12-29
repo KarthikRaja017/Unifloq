@@ -2,10 +2,10 @@
 /**
  * Projects + Team Chat store.
  *
- * PERSISTENCE: state is saved to localStorage (`unifloq-work-v2`) in
- * this browser only — there is no backend, no Socket.io and no
+ * PERSISTENCE: state is saved to localStorage (`unifloq-work-v3`) in
+ * this browser only - there is no backend, no Socket.io and no
  * real-time sync yet. The seed is structural only: no projects, no
- * tasks, no messages — just the default channels and a DM thread per
+ * tasks, no messages - just the default channels and a DM thread per
  * core team member. Production must move this to the Flask API +
  * Supabase (and Socket.io for chat) with server-side RBAC.
  */
@@ -82,8 +82,6 @@ export function seedWork(): WorkState {
   const channels: Channel[] = [
     { id: "ch-general", name: "general", kind: "channel", topic: "Company-wide updates for all of Orynez", color: "#2563eb" },
     { id: "ch-announcements", name: "announcements", kind: "channel", topic: "Official announcements from leadership", color: "#db2777" },
-    { id: "ch-engineering", name: "engineering", kind: "channel", topic: "Builds, reviews and releases", color: "#7c3aed" },
-    { id: "ch-nahiq", name: "nahiq", kind: "channel", topic: "NahiQ", color: "#ea580c" },
     ...employees
       .filter((e) => e.id !== ME_ID)
       .map((e): Channel => ({
@@ -98,7 +96,7 @@ export function seedWork(): WorkState {
 export const emptyWorkState = seedWork;
 
 /** v2: browsers holding the old v1 demo seed discard it and start empty. */
-export const WORK_STORAGE_KEY = "unifloq-work-v2";
+export const WORK_STORAGE_KEY = "unifloq-work-v3";
 const STORAGE_KEY = WORK_STORAGE_KEY;
 
 function isWorkState(v: unknown): v is WorkState {
@@ -110,7 +108,7 @@ function isWorkState(v: unknown): v is WorkState {
 
 export interface WorkStore {
   state: WorkState;
-  /** False until localStorage has loaded — seed is shown meanwhile. */
+  /** False until localStorage has loaded - seed is shown meanwhile. */
   ready: boolean;
   update: (fn: (prev: WorkState) => WorkState) => void;
   /** Reset to the empty structural seed. Name kept for UI compatibility. */
@@ -131,7 +129,7 @@ export function useWorkStore(): WorkStore {
         const parsed: unknown = JSON.parse(raw);
         if (isWorkState(parsed)) setState(parsed);
       }
-    } catch { /* corrupted storage — keep the empty seed */ }
+    } catch { /* corrupted storage - keep the empty seed */ }
     readyRef.current = true;
     setReady(true);
   }, []);

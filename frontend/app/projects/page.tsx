@@ -5,6 +5,7 @@ import { Shell } from "@/components/shell";
 import { Icon } from "@/components/icons";
 import { useAccess } from "@/components/access";
 import { Dropdown } from "@/components/ui";
+import { notifyLocal } from "@/lib/notify";
 import { allEmployees, useMaster } from "@/lib/master-store";
 import {
   ME_ID, PRIORITIES, PRIORITY_COLORS, PROJECT_AREAS, PROJECT_COLORS, STATUSES,
@@ -21,7 +22,7 @@ function Avatar({ id, small = false }: { id: string; small?: boolean }) {
   const e = employeeById(id);
   const { state: masterState } = useMaster();
   const src = masterState.profileImages[id];
-  const title = e ? `${e.name} — ${e.designation}` : "Unassigned";
+  const title = e ? `${e.name} - ${e.designation}` : "Unassigned";
   if (src) {
     return (
       <span className={`wk-avatar has-image${small ? " sm" : ""}`} style={{ background: e?.color ?? "#94a3b8" }} title={title} data-testid="avatar-image">
@@ -30,7 +31,7 @@ function Avatar({ id, small = false }: { id: string; small?: boolean }) {
       </span>
     );
   }
-  return <span className={`wk-avatar${small ? " sm" : ""}`} style={{ background: e?.color ?? "#94a3b8" }} title={title}>{e?.initials ?? "—"}</span>;
+  return <span className={`wk-avatar${small ? " sm" : ""}`} style={{ background: e?.color ?? "#94a3b8" }} title={title}>{e?.initials ?? "-"}</span>;
 }
 
 export default function ProjectsPage() {
@@ -127,6 +128,7 @@ export default function ProjectsPage() {
     update((s) => ({ ...s, tasks: [task, ...s.tasks] }));
     setTForm({ title: "", assigneeId: ME_ID, priority: "Medium", status: "todo", due: today() });
     setShowTaskForm(false);
+    void notifyLocal("Task assigned", `${task.title} - ${employeeById(task.assigneeId)?.name ?? "Unassigned"}`, "/projects/");
     flash(`Task “${task.title}” added to ${selected.name}.`);
   };
 
@@ -171,7 +173,7 @@ export default function ProjectsPage() {
           <div>
             <p className="eyebrow">Module 3 · Project management</p>
             <h1><span className="wk-head-icon" style={{ background: "linear-gradient(135deg,#ea580c,#db2777)" }}><Icon name="kanban" size={20} /></span>Projects</h1>
-            <p>Kanban and list views across every Orynez product — assign, prioritise and track work to done.</p>
+            <p>Kanban and list views across every Orynez product - assign, prioritise and track work to done.</p>
           </div>
           <div className="wk-head-actions">
             {canCreate && (
@@ -193,7 +195,7 @@ export default function ProjectsPage() {
             { label: "Projects", value: stats.projects, note: "across Orynez", icon: "layers" as const, color: "#2563eb" },
             { label: "Open tasks", value: stats.open, note: `${stats.total} total`, icon: "clipboard-check" as const, color: "#d97706" },
             { label: "Overdue", value: stats.overdue, note: "past due, not done", icon: "clock" as const, color: "#e11d48" },
-            { label: "Completion", value: stats.total ? `${stats.completion}%` : "—", note: stats.total ? `${stats.done} of ${stats.total} done` : "No tasks yet", icon: "check-circle" as const, color: "#0d9488" },
+            { label: "Completion", value: stats.total ? `${stats.completion}%` : "-", note: stats.total ? `${stats.done} of ${stats.total} done` : "No tasks yet", icon: "check-circle" as const, color: "#0d9488" },
           ].map((s) => (
             <article className="wk-stat" key={s.label}>
               <span className="wk-stat-icon" style={{ background: `${s.color}1f`, color: s.color }}><Icon name={s.icon} size={19} /></span>
@@ -260,7 +262,7 @@ export default function ProjectsPage() {
 
         {visibleProjects.length === 0 ? (
           <section className="wk-card wk-empty">
-            <h3>{state.projects.length === 0 ? "No data yet — add your first project" : "No projects match"}</h3>
+            <h3>{state.projects.length === 0 ? "No data yet - add your first project" : "No projects match"}</h3>
             <p>{state.projects.length === 0
               ? "Projects and their tasks will appear here once created."
               : `Try a different search or filter${canCreate ? ", or create a new project above" : ""}.`}</p>
@@ -287,11 +289,11 @@ export default function ProjectsPage() {
                     <i style={{ width: `${progressOf(p.id)}%`, background: p.color }} />
                   </div>
                   <div className="wk-project-meta">
-                    <strong>{list.length ? `${progressOf(p.id)}%` : "—"}</strong>
+                    <strong>{list.length ? `${progressOf(p.id)}%` : "-"}</strong>
                     <span>{list.filter((t) => t.status === "done").length}/{list.length} tasks</span>
                     {overdue > 0 && <span className="wk-overdue">{overdue} overdue</span>}
                     <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}>
-                      <Avatar id={p.leadId} small /> {employeeById(p.leadId)?.name ?? "—"}
+                      <Avatar id={p.leadId} small /> {employeeById(p.leadId)?.name ?? "-"}
                     </span>
                   </div>
                   <div className="wk-project-meta" style={{ marginTop: 5 }}>
@@ -309,7 +311,7 @@ export default function ProjectsPage() {
               <span className="wk-chan-hash" style={{ background: selected.color }}><Icon name="kanban" size={16} /></span>
               <h2>{selected.name}</h2>
               <span className="wk-badge" style={{ background: `${selected.color}1f`, color: selected.color }}>{selected.area}</span>
-              <span className="wk-muted">Lead {employeeById(selected.leadId)?.name ?? "—"} · due {fmtDate(selected.due)} · {projectTasks(selected.id).length ? `${progressOf(selected.id)}% complete` : "no tasks yet"}</span>
+              <span className="wk-muted">Lead {employeeById(selected.leadId)?.name ?? "-"} · due {fmtDate(selected.due)} · {projectTasks(selected.id).length ? `${progressOf(selected.id)}% complete` : "no tasks yet"}</span>
               <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
                 {canDelete && (
                   <button className="wk-btn danger small" data-testid="project-delete" onClick={() => deleteProject(selected)}>
@@ -380,7 +382,7 @@ export default function ProjectsPage() {
                         <span className="dot" style={{ background: status.color, width: 9, height: 9 }} />
                         {status.label}<span className="wk-count">{col.length}</span>
                       </div>
-                      {col.length === 0 && <div className="wk-col-empty">No tasks{canEdit ? " — drag one here" : ""}</div>}
+                      {col.length === 0 && <div className="wk-col-empty">No tasks{canEdit ? " - drag one here" : ""}</div>}
                       {col.map((t) => (
                         <article key={t.id} data-testid={`task-card-${t.id}`}
                           className={`wk-task${dragId === t.id ? " dragging" : ""}`}

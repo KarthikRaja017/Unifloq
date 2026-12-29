@@ -24,7 +24,7 @@ export interface Access {
   /** Effective role (preview role when viewing as, else Super Admin). */
   role: RoleDef;
   isViewAs: boolean;
-  /** False until localStorage has loaded — don't gate/deny before then. */
+  /** False until localStorage has loaded - don't gate/deny before then. */
   ready: boolean;
   roles: RoleDef[];
   can: (page: PageId, action: ActionId) => boolean;
@@ -85,7 +85,7 @@ export function AccessDenied({ page }: { page: PageDef | PageId }) {
           The <strong>{role.name}</strong> role does not have view permission for{" "}
           <strong>{def?.label ?? "this page"}</strong>.
           {isViewAs
-            ? " You are previewing this role — exit the preview to return to Super Admin access."
+            ? " You are previewing this role - exit the preview to return to Super Admin access."
             : " Ask a Super Admin to update this role in Master → Roles if access is needed."}
         </p>
         <div className="access-denied-actions">

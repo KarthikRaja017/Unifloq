@@ -138,7 +138,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (allowed("leaves")) {
       for (const r of masterState.leaveRequests.filter((x) => x.status === "Pending")) {
         out.push({
-          id: `leave-${r.id}`, title: `Leave approval pending — ${r.employee}`,
+          id: `leave-${r.id}`, title: `Leave approval pending - ${r.employee}`,
           detail: `${r.type} • ${r.dates} • ${r.days} day(s)`, href: "/leaves", icon: "calendar", color: "#db2777",
         });
       }
@@ -155,14 +155,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (allowed("payroll")) {
       const latest = masterState.payrollRuns[0];
       if (latest) {
-        out.push({ id: "payroll-run", title: `Payroll processed — ${latest.month}`, detail: `${latest.headcount} employees`, href: "/payroll", icon: "wallet", color: "#0d9488" });
+        out.push({ id: "payroll-run", title: `Payroll processed - ${latest.month}`, detail: `${latest.headcount} employees`, href: "/payroll", icon: "wallet", color: "#0d9488" });
       }
     }
     const today = new Date().toISOString().slice(0, 10);
     const holiday = [...masterState.holidays].sort((a, b) => a.date.localeCompare(b.date)).find((h) => h.date >= today);
     if (holiday) {
       out.push({
-        id: `holiday-${holiday.date}`, title: `Upcoming holiday — ${holiday.name}`,
+        id: `holiday-${holiday.date}`, title: `Upcoming holiday - ${holiday.name}`,
         detail: holiday.date, href: "/leaves", icon: "calendar-check", color: "#0891b2",
       });
     }
@@ -233,7 +233,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="sidebar-card"><strong>One company. One flow.</strong><p>People, payroll, projects and conversations — connected.</p>
+        <div className="sidebar-card"><strong>One company. One flow.</strong><p>People, payroll, projects and conversations - connected.</p>
           {canAddEmployee && <Link href="/employees/new" onClick={() => setOpen(false)}>Add employee <Icon name="arrow-right" size={15} /></Link>}
         </div>
       </div>
@@ -316,7 +316,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="notices-panel" role="menu" aria-label="Notifications">
               <div className="notices-head"><strong>Notifications</strong><span>{notices.length ? `${notices.length} item${notices.length > 1 ? "s" : ""}` : "All caught up"}</span></div>
               {notices.length === 0
-                ? <p className="search-empty">No notifications yet — approvals and updates will appear here.</p>
+                ? <p className="search-empty">No notifications yet - approvals and updates will appear here.</p>
                 : notices.map((n) => (
                   <Link key={n.id} href={n.href} className="notice-item" onClick={() => setNoticesOpen(false)}>
                     <span className="nav-icon" style={{ background: `${n.color}1f`, color: n.color }}><Icon name={n.icon} size={16} /></span>
@@ -359,7 +359,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {isViewAs && (
         <div className="view-as-banner" data-testid="view-as-banner" role="status">
           <span className="dot" style={{ background: role.colour }} />
-          <span>Viewing as <strong>{role.name}</strong> — preview only. Pages and actions are limited to this role&apos;s permissions.</span>
+          <span>Viewing as <strong>{role.name}</strong> - preview only. Pages and actions are limited to this role&apos;s permissions.</span>
           <button className="button secondary small" data-testid="view-as-exit" onClick={() => setViewAs(null)}>
             <Icon name="x" size={15} /> Exit preview
           </button>

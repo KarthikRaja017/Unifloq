@@ -5,6 +5,7 @@ import { Shell } from "@/components/shell";
 import { useMaster } from "@/lib/master-store";
 import { Icon } from "@/components/icons";
 import { useAccess } from "@/components/access";
+import { notifyLocal } from "@/lib/notify";
 import {
   ME_ID, PROJECT_COLORS, employeeById, uid, useWorkStore,
   type Channel, type Message,
@@ -27,7 +28,7 @@ function Avatar({ id }: { id: string }) {
   if (src) {
     return (
       <span className="wk-avatar has-image" style={{ background: e?.color ?? "#94a3b8" }}
-        title={e ? `${e.name} — ${e.designation}` : "Unknown"} data-testid="avatar-image">
+        title={e ? `${e.name} - ${e.designation}` : "Unknown"} data-testid="avatar-image">
         {/* eslint-disable-next-line @next/next/no-img-element -- data URL avatar */}
         <img src={src} alt={e ? `${e.name} profile photo` : "Profile photo"} />
       </span>
@@ -35,8 +36,8 @@ function Avatar({ id }: { id: string }) {
   }
   return (
     <span className="wk-avatar" style={{ background: e?.color ?? "#94a3b8" }}
-      title={e ? `${e.name} — ${e.designation}` : "Unknown"}>
-      {e?.initials ?? "—"}
+      title={e ? `${e.name} - ${e.designation}` : "Unknown"}>
+      {e?.initials ?? "-"}
     </span>
   );
 }
@@ -108,6 +109,7 @@ export default function ChatPage() {
       }],
     }));
     setDraft("");
+    void notifyLocal(`#${active.name}`, text, "/chat/");
   };
 
   const sendThreadReply = () => {
@@ -287,7 +289,7 @@ export default function ChatPage() {
                 {canCreate && <button className="wk-tool-btn" aria-label="Create channel" onClick={() => setShowChannelForm(true)}><Icon name="plus" size={13} /></button>}
               </p>
               {channelList.length === 0
-                ? <p className="wk-chan-empty">No channels yet{canCreate ? " — create the first one above." : "."}</p>
+                ? <p className="wk-chan-empty">No channels yet{canCreate ? " - create the first one above." : "."}</p>
                 : channelList.map(channelButton)}
               <p className="wk-chat-label">Direct messages</p>
               {dmList.length === 0
@@ -301,7 +303,7 @@ export default function ChatPage() {
               <div className="wk-chat-none">
                 <div className="wk-empty">
                   <h3>No conversations yet</h3>
-                  <p>No data yet — {canCreate ? "create a channel to start the conversation." : "channels will appear here once created."}</p>
+                  <p>No data yet - {canCreate ? "create a channel to start the conversation." : "channels will appear here once created."}</p>
                   {canCreate && (
                     <button className="wk-btn" onClick={() => setShowChannelForm(true)}>
                       <Icon name="plus" size={15} /> New channel
@@ -320,7 +322,7 @@ export default function ChatPage() {
                     : active.memberId && <Avatar id={active.memberId} />}
                   <div style={{ minWidth: 0 }}>
                     <h2>{active.kind === "channel" ? `#${active.name}` : active.name}</h2>
-                    <p>{active.topic || "—"}</p>
+                    <p>{active.topic || "-"}</p>
                   </div>
                 </div>
 
@@ -353,7 +355,7 @@ export default function ChatPage() {
                   ) : convoMessages.length === 0 ? (
                     <div className="wk-empty" data-testid="chat-empty">
                       <h3>No messages yet</h3>
-                      <p>{canCreate ? "No data yet — send the first message below." : "Messages will appear here."}</p>
+                      <p>{canCreate ? "No data yet - send the first message below." : "Messages will appear here."}</p>
                     </div>
                   ) : convoMessages.map((m) => renderMessage(m))}
                 </div>

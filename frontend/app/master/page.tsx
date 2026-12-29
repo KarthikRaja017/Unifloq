@@ -24,7 +24,7 @@ const TABS: { id: string; label: string; icon: IconName; color: string }[] = [
 ];
 
 // RBAC state (rbacRoles / employeeRoles / viewAsRoleId) is managed in the
-// role builder and saved immediately — it is not part of this draft, so
+// role builder and saved immediately - it is not part of this draft, so
 // Save here can never overwrite role changes.
 type Draft = Omit<MasterState, "salaries" | "attendanceRecords" | "payrollRuns" | "rbacRoles" | "employeeRoles" | "viewAsRoleId" | "extraEmployees" | "leaveRequests" | "assistantNotes" | "holidays" | "connectors" | "profileImages">;
 const toDraft = (s: MasterState): Draft => ({
@@ -54,7 +54,7 @@ export default function MasterPage() {
 
   const save = () => {
     update(draft);
-    setToast("Master settings saved — payroll, invoice and attendance now use these values.");
+    setToast("Master settings saved - payroll, invoice and attendance now use these values.");
   };
   const resetAll = () => {
     reset();
@@ -95,7 +95,7 @@ export default function MasterPage() {
       <PageHeader
         eyebrow="Master settings"
         title="One place. Every rule."
-        text="Company, payroll, attendance and invoice configuration. Save applies instantly — changes flow straight into payroll runs, payslips/invoices and the attendance geofence."
+        text="Company, payroll, attendance and invoice configuration. Save applies instantly - changes flow straight into payroll runs, payslips/invoices and the attendance geofence."
         action={canEditMaster ? (
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button className="button secondary" data-testid="master-reset" onClick={resetAll}><Icon name="rotate-ccw" size={17} /> Reset defaults</button>
@@ -165,7 +165,7 @@ export default function MasterPage() {
               {boolField("TDS (new regime, approx.)", p.tdsEnabled, (v) => setPayroll({ tdsEnabled: v }), "master-tds-enabled", "Approximate monthly TDS; actual depends on declarations.")}
             </div>
             <h3 style={{ marginTop: 26 }}>Professional tax slabs (monthly gross → PT ₹)</h3>
-            {p.ptSlabs.length === 0 && <EmptyState compact icon="wallet" title="No PT slabs yet" text="No data yet — add a slab below; payroll will apply it automatically." />}
+            {p.ptSlabs.length === 0 && <EmptyState compact icon="wallet" title="No PT slabs yet" text="No data yet - add a slab below; payroll will apply it automatically." />}
             <div className="data-table-wrap"><table className="data-table">
               <thead><tr><th>Gross up to ₹ (blank = above)</th><th className="num">PT amount ₹</th><th aria-label="Remove" /></tr></thead>
               <tbody>
@@ -190,7 +190,7 @@ export default function MasterPage() {
         {tab === "components" && (
           <>
             <p className="muted">Extra earnings/deductions beyond Basic, HRA and Special Allowance. Active components flow into payroll and payslips. % is of monthly gross.</p>
-            {draft.components.length === 0 && <EmptyState compact icon="layers" title="No salary components yet" text="No data yet — add a component below and it will flow into payroll." />}
+            {draft.components.length === 0 && <EmptyState compact icon="layers" title="No salary components yet" text="No data yet - add a component below and it will flow into payroll." />}
             <div className="data-table-wrap"><table className="data-table">
               <thead><tr><th>Name</th><th className="col-hide">Type</th><th className="col-hide">Calc</th><th className="num">Value</th><th>Active</th><th aria-label="Remove" /></tr></thead>
               <tbody>
@@ -247,7 +247,7 @@ export default function MasterPage() {
               {numField("Next number", inv.nextNumber, (v) => setInvoice({ nextNumber: v }), "master-invoice-next-number")}
               {numField("GST rate %", inv.taxRate, (v) => setInvoice({ taxRate: v }), "master-gst-rate")}
               {textField("Bank name", inv.bankName, (v) => setInvoice({ bankName: v }))}
-              {textField("Bank account (masked)", inv.bankAccountMasked, (v) => setInvoice({ bankAccountMasked: v }), "master-bank-masked", "Keep masked — never store a full account number here.")}
+              {textField("Bank account (masked)", inv.bankAccountMasked, (v) => setInvoice({ bankAccountMasked: v }), "master-bank-masked", "Keep masked - never store a full account number here.")}
               {textField("IFSC", inv.ifsc, (v) => setInvoice({ ifsc: v }))}
               {textField("Signatory", inv.signatory, (v) => setInvoice({ signatory: v }), "master-signatory")}
               {textField("Signatory title", inv.signatoryTitle, (v) => setInvoice({ signatoryTitle: v }))}
@@ -261,7 +261,7 @@ export default function MasterPage() {
         {tab === "leave" && (
           <>
             <p className="muted">Leave categories and yearly entitlement.</p>
-            {draft.leaveTypes.length === 0 && <EmptyState compact icon="calendar" title="No leave types yet" text="No data yet — add a leave type below so the team can apply for leave." />}
+            {draft.leaveTypes.length === 0 && <EmptyState compact icon="calendar" title="No leave types yet" text="No data yet - add a leave type below so the team can apply for leave." />}
             <div className="data-table-wrap"><table className="data-table">
               <thead><tr><th>Name</th><th className="num">Days / year</th><th>Paid</th><th aria-label="Remove" /></tr></thead>
               <tbody>
@@ -291,7 +291,7 @@ export default function MasterPage() {
               <div key={key}>
                 <h3 style={{ textTransform: "capitalize" }}>{key}</h3>
                 <div className="list-editor">
-                  {draft[key].length === 0 && <p className="muted">No {key} yet — add the first one below.</p>}
+                  {draft[key].length === 0 && <p className="muted">No {key} yet - add the first one below.</p>}
                   {draft[key].map((item, i) => (
                     <div className="row" key={`${key}-${i}`}>
                       <input value={item} aria-label={`${key} ${i + 1}`}

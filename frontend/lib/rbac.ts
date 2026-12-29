@@ -108,7 +108,7 @@ export function presetRoles(): RoleDef[] {
     {
       id: SUPER_ADMIN_ID,
       name: "Super Admin",
-      description: "Full access to every page and action. Locked — cannot be edited or deleted.",
+      description: "Full access to every page and action. Locked - cannot be edited or deleted.",
       colour: "#7c3aed",
       isPreset: true,
       isSuperAdmin: true,
@@ -211,7 +211,7 @@ export function pageIdForPath(pathname: string | null | undefined): PageId | nul
   return pageForPath(pathname)?.id ?? null;
 }
 
-/** First page (in nav order) the role may view — a safe landing target. */
+/** First page (in nav order) the role may view - a safe landing target. */
 export function firstAllowedPage(role: RoleDef | null | undefined): PageDef | null {
   return PAGES.find((p) => can(role, p.id, "view")) ?? null;
 }

@@ -22,7 +22,7 @@ export default function Dashboard() {
   const presentIds = new Set(todays.map((r) => r.employeeId));
   const pendingLeave = state.leaveRequests.filter((r) => r.status === "Pending");
 
-  // Department donut — computed from the actual directory (7 core members).
+  // Department donut - computed from the actual directory (7 core members).
   const deptCounts = state.departments
     .map((name, i) => ({
       name,
@@ -41,7 +41,7 @@ export default function Dashboard() {
     return seg;
   });
 
-  // Attendance bars — clock-ins per day, last 7 days (honestly zero until used).
+  // Attendance bars - clock-ins per day, last 7 days (honestly zero until used).
   const last7 = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now);
     d.setDate(now.getDate() - (6 - i));
@@ -66,29 +66,29 @@ export default function Dashboard() {
 
   const activity = [
     ...state.leaveRequests.map((r) => ({
-      key: `leave-${r.id}`, title: `Leave ${r.status.toLowerCase()} — ${r.employee}`,
+      key: `leave-${r.id}`, title: `Leave ${r.status.toLowerCase()} - ${r.employee}`,
       detail: `${r.type} • ${r.dates}`, time: r.from, color: r.color,
     })),
     ...state.payrollRuns.map((r) => ({
-      key: `pay-${r.id}`, title: `Payroll processed — ${r.month}`,
+      key: `pay-${r.id}`, title: `Payroll processed - ${r.month}`,
       detail: `${r.headcount} employees`, time: r.ranAt.slice(0, 10), color: "#0d9488",
     })),
     ...state.attendanceRecords.slice(0, 5).map((r) => ({
       key: `att-${r.id}`,
-      title: `Clock-in — ${people.find((e) => e.id === r.employeeId)?.name ?? r.employeeId}`,
+      title: `Clock-in - ${people.find((e) => e.id === r.employeeId)?.name ?? r.employeeId}`,
       detail: `${r.status} • ${r.method}`, time: r.date, color: "#2563eb",
     })),
   ].sort((a, b) => b.time.localeCompare(a.time)).slice(0, 6);
 
   return <Shell>
-    <PageHeader eyebrow="Dashboard" title="Overview" text="People operations at a glance — every number is computed from the records in this workspace."
+    <PageHeader eyebrow="Dashboard" title="Overview" text="People operations at a glance - every number is computed from the records in this workspace."
       action={showAdd ? <Link className="button" href="/employees/new"><Icon name="plus" size={17} /> Add employee</Link> : undefined} />
 
     <section className="welcome-banner">
       <div>
         <p className="eyebrow">{dateLabel}</p>
         <h2>Welcome back, Karthik</h2>
-        <p>One company, one connected flow — {people.length} core team member{people.length === 1 ? "" : "s"} across {state.departments.length} department{state.departments.length === 1 ? "" : "s"}, with attendance, leave, payroll, projects and chat in one place.</p>
+        <p>One company, one connected flow - {people.length} core team member{people.length === 1 ? "" : "s"} across {state.departments.length} department{state.departments.length === 1 ? "" : "s"}, with attendance, leave, payroll, projects and chat in one place.</p>
         <p className="welcome-pending">You have <strong>{pendingLeave.length} pending approval{pendingLeave.length === 1 ? "" : "s"}</strong> &amp; <strong>{presentIds.size}/{people.length} present today</strong>.</p>
         <div className="hero-actions">
           {(!ready || can("employees", "view")) && <Link className="button" href="/employees">View people</Link>}
@@ -103,7 +103,7 @@ export default function Dashboard() {
         trend={`${state.departments.length} depts`} />
       <StatCard label="Present today" value={String(presentIds.size)}
         note={todays.length ? "From today's clock-ins" : "No clock-ins yet today"} color="#0d9488" icon="user-check"
-        trend={people.length ? `${presentIds.size}/${people.length}` : "—"} />
+        trend={people.length ? `${presentIds.size}/${people.length}` : "-"} />
       <StatCard label="Leave requests" value={String(pendingLeave.length)} note="Awaiting approval" color="#db2777" icon="calendar"
         trend={pendingLeave.length ? "Action needed" : "All clear"} />
       <StatCard label="Departments" value={String(state.departments.length)} note="Across Orynez" color="#7c3aed" icon="building"
@@ -116,7 +116,7 @@ export default function Dashboard() {
           <section className="card">
             <div className="card-head"><h2>Team by department</h2><span className="muted">{donutTotal} people</span></div>
             {donutTotal === 0 ? (
-              <EmptyState compact icon="building" title="No data yet — add people first"
+              <EmptyState compact icon="building" title="No data yet - add people first"
                 text="Department split will chart here once the directory has members." />
             ) : (
               <div className="donut-wrap">
@@ -144,7 +144,7 @@ export default function Dashboard() {
           </section>
 
           <section className="card">
-            <div className="card-head"><h2>Attendance — last 7 days</h2>
+            <div className="card-head"><h2>Attendance - last 7 days</h2>
               <Link className="button secondary small" href="/attendance">Open</Link></div>
             <div className="bar-chart" role="img" aria-label="Clock-ins per day for the last 7 days">
               {last7.map((d) => (
@@ -157,7 +157,7 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-            {!hasAttendance && <p className="muted" style={{ margin: "10px 0 0" }}>No data yet — bars fill in as the team clocks in.</p>}
+            {!hasAttendance && <p className="muted" style={{ margin: "10px 0 0" }}>No data yet - bars fill in as the team clocks in.</p>}
           </section>
         </div>
 
@@ -167,7 +167,7 @@ export default function Dashboard() {
             <Link className="button secondary small" href="/employees">View directory <Icon name="arrow-right" size={14} /></Link>
           </div>
           {people.length === 0 ? (
-            <EmptyState compact icon="users" title="No data yet — add your first employee"
+            <EmptyState compact icon="users" title="No data yet - add your first employee"
               action={showAdd ? <Link className="button small" href="/employees/new"><Icon name="plus" size={15} /> Add employee</Link> : undefined} />
           ) : (
             <div className="table-wrap" style={{ border: 0, boxShadow: "none", borderRadius: 0 }}>
@@ -218,7 +218,7 @@ export default function Dashboard() {
           </div>
           <p className="muted" style={{ margin: "10px 0 0" }}>
             {state.holidays.length === 0
-              ? "No holidays recorded yet — add them in Master settings."
+              ? "No holidays recorded yet - add them in Master settings."
               : `${state.holidays.length} holiday${state.holidays.length === 1 ? "" : "s"} on the calendar.`}
           </p>
         </section>
@@ -236,7 +236,7 @@ export default function Dashboard() {
             ? <EmptyState compact icon="clock" title="No clock-ins yet" text="Today's clock-in and clock-out times will list here." />
             : todays.slice(0, 6).map((r) => {
               const person = people.find((e) => e.id === r.employeeId);
-              const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—";
+              const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "-";
               return (
                 <div className="team-row" key={r.id}>
                   <Avatar initials={person?.initials ?? "?"} color={person?.color ?? "#2563eb"} src={person?.avatarUrl} name={person?.name} />
@@ -279,7 +279,7 @@ export default function Dashboard() {
         <section className="card">
           <div className="card-head"><h2>Team</h2><span className="muted">{people.length} members</span></div>
           {people.length === 0
-            ? <EmptyState compact icon="users" title="No team yet" text="No data yet — add your first employee." />
+            ? <EmptyState compact icon="users" title="No team yet" text="No data yet - add your first employee." />
             : people.map((e) => (
               <Link className="team-row" href={`/employees/${e.id}`} key={e.id}>
                 <Avatar initials={e.initials} color={e.color} src={e.avatarUrl} name={e.name} />

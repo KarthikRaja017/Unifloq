@@ -53,14 +53,14 @@ export default function PayrollPage() {
       headcount: rows.length, totalGross: Math.round(totals.gross),
       totalDeductions: Math.round(totals.deductions), totalNet: Math.round(totals.net),
     });
-    setToast(`Payroll processed for ${monthLabel(month)} — net payout ${formatINRShort(totals.net)} for ${rows.length} employees.`);
+    setToast(`Payroll processed for ${monthLabel(month)} - net payout ${formatINRShort(totals.net)} for ${rows.length} employees.`);
   };
 
   return (
     <Shell>
       <PageHeader
         eyebrow="Payroll & payslips" title="Payroll"
-        text="Edit monthly gross and LOP days — PF, ESI, professional tax and TDS recalculate instantly from Master settings. Verify statutory figures before any payout."
+        text="Edit monthly gross and LOP days - PF, ESI, professional tax and TDS recalculate instantly from Master settings. Verify statutory figures before any payout."
         action={
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
             <label className="field" style={{ gap: 4 }}>Payroll month
@@ -89,13 +89,13 @@ export default function PayrollPage() {
       {!hasSalaryData && (
         <div className="note-banner" data-testid="payroll-empty">
           <Icon name="wallet" size={20} />
-          <span><strong>No salary data yet</strong> — add each employee&apos;s monthly gross below and totals, payslips and invoices will calculate from Master settings.</span>
+          <span><strong>No salary data yet</strong> - add each employee&apos;s monthly gross below and totals, payslips and invoices will calculate from Master settings.</span>
         </div>
       )}
       <section className="stats-grid" aria-label="Payroll totals">
-        <StatCard label="Total earnings" value={hasSalaryData ? formatINRShort(totals.gross) : "—"} note={hasSalaryData ? monthLabel(month) : "No salary data yet"} color="#2563eb" icon="wallet" />
-        <StatCard label="Total deductions" value={hasSalaryData ? formatINRShort(totals.deductions) : "—"} note="PF · ESI · PT · TDS · LOP" color="#db2777" icon="shield" />
-        <StatCard label="Net payout" value={hasSalaryData ? formatINRShort(totals.net) : "—"} note={`${rows.length} employees`} color="#0d9488" icon="check-circle" />
+        <StatCard label="Total earnings" value={hasSalaryData ? formatINRShort(totals.gross) : "-"} note={hasSalaryData ? monthLabel(month) : "No salary data yet"} color="#2563eb" icon="wallet" />
+        <StatCard label="Total deductions" value={hasSalaryData ? formatINRShort(totals.deductions) : "-"} note="PF · ESI · PT · TDS · LOP" color="#db2777" icon="shield" />
+        <StatCard label="Net payout" value={hasSalaryData ? formatINRShort(totals.net) : "-"} note={`${rows.length} employees`} color="#0d9488" icon="check-circle" />
         <StatCard label="Status" value={status} note={run ? `Ran ${new Date(run.ranAt).toLocaleString("en-IN")}` : "Not run yet"} color="#d97706" icon="clock" />
       </section>
 
@@ -108,7 +108,7 @@ export default function PayrollPage() {
           </tr></thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={8}><EmptyState compact icon="users" title="No data yet — add employees first" text="Payroll rows appear once people are in the directory." /></td></tr>
+              <tr><td colSpan={8}><EmptyState compact icon="users" title="No data yet - add employees first" text="Payroll rows appear once people are in the directory." /></td></tr>
             )}
             {rows.map(({ emp, salary, calc }) => (
               <tr key={emp.id}>
@@ -146,7 +146,7 @@ export default function PayrollPage() {
         </div>
         <p className="muted">Invoice documents from this payroll run using Master invoice settings (prefix <strong>{dash(state.invoice.prefix)}</strong>, GST <strong>{state.invoice.taxRate}%</strong>). Open a document in invoice mode to print with GST.</p>
         {!hasSalaryData
-          ? <EmptyState compact icon="file-text" title="No invoices yet" text="No data yet — invoices are generated once salary data is added above." />
+          ? <EmptyState compact icon="file-text" title="No invoices yet" text="No data yet - invoices are generated once salary data is added above." />
           : <div className="data-table-wrap"><table className="data-table">
           <thead><tr><th>Invoice no.</th><th>Employee</th><th className="num col-hide">Taxable</th><th className="num col-hide">GST {state.invoice.taxRate}%</th><th className="num">Total</th><th>Document</th></tr></thead>
           <tbody>

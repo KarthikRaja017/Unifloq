@@ -301,7 +301,7 @@ select{max-width:100%}
 
 /* =====================================================================
    Compact industrial density + shell (logo / collapsible sidebar /
-   search / notifications). Appended overrides — premium light,
+   search / notifications). Appended overrides - premium light,
    many colours, Plus Jakarta Sans kept. Later rules win.
    ===================================================================== */
 body{font-size:14px;line-height:1.5}
@@ -536,7 +536,7 @@ th{font-size:11px}
 }
 
 /* ============================================================
-   UI v2 — custom dropdown, fixed header, no-scroll sidebar,
+   UI v2 - custom dropdown, fixed header, no-scroll sidebar,
    consistent controls, honest empty states, profile, chat fit.
    ============================================================ */
 :root{--radius:12px;--control-h:38px;--focus-ring:0 0 0 3px #dbeafe;--pop-shadow:0 22px 50px rgba(15,23,42,.16)}
@@ -726,7 +726,7 @@ main.main-chat .wk-form{flex:none}
 }
 
 /* ============================================================
-   UI v3 — Material HR-admin pattern layer (own implementation,
+   UI v3 - Material HR-admin pattern layer (own implementation,
    Kuber-style reference patterns only; no copied code/assets):
    grouped sidebar, white sticky header, KPI cards, chart cards,
    Material tables/forms/tabs, profile cover, soft shadows.

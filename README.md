@@ -1,6 +1,6 @@
 # Unifloq
 
-Orynez's internal company platform — people, payroll, projects and team chat in one flow.
+Orynez's internal company platform - people, payroll, projects and team chat in one flow.
 
 **Status:** Phase 0 (foundation) + Phase 1 (Employee Management first slice).
 Payroll, Projects and Chat are designed previews in the UI; their APIs land in later phases.
@@ -9,9 +9,9 @@ Demo data is clearly marked and must be replaced before production use.
 ## Architecture
 
 ```text
-frontend/   Next.js (App Router, TypeScript) — premium light UI, Plus Jakarta Sans,
+frontend/   Next.js (App Router, TypeScript) - premium light UI, Plus Jakarta Sans,
             reusable SVG illustration system, final uq logo in public/
-backend/    Python Flask app factory — REST API, RBAC, audit log, Socket.io ready
+backend/    Python Flask app factory - REST API, RBAC, audit log, Socket.io ready
 supabase/   Idempotent SQL migrations + RLS policies (see supabase/RUN-FIRST.md)
 render.yaml Render services for frontend + backend
 ```
@@ -86,10 +86,10 @@ See the `.env.example` files. Never commit real values.
 ## Assets note
 
 `frontend/public/unifloq-logo.webp` is the final approved logo (clean uq + arrow).
-Binary files cannot always be pushed through the GitHub connector — if the logo or
+Binary files cannot always be pushed through the GitHub connector - if the logo or
 illustration sample is missing after push, add them with a normal `git add` commit.
 
-## Backend Phase 2 — master, payroll, invoices, clock-in/out
+## Backend Phase 2 - master, payroll, invoices, clock-in/out
 
 Pure calc engine `backend/app/services/payroll.py` (no Flask/I/O):
 Basic 50% of gross, HRA 40% of Basic, Special = remainder; PF 12% of Basic
@@ -100,7 +100,7 @@ annualised gross − ₹75,000 standard deduction, 87A rebate to ₹7L, +4% cess
 ÷12; LOP pro-rata over standard days (30); net, employer PF/ESI, CTC;
 Indian-system amount-in-words; GST invoice totals (CGST+SGST or IGST).
 Geofence/PIN: `services/geo.py` (haversine) + `services/pin.py` (Werkzeug
-hashing). All rules live in mutable master settings — change them via the
+hashing). All rules live in mutable master settings - change them via the
 API, not code.
 
 Endpoints (existing `/api/v1` prefix, standard error/pagination shapes;
@@ -114,7 +114,7 @@ master writes admin-only, payroll/invoice writes admin/hr/finance):
 - `POST /invoices` (from `payslip_id`, `items`, or `amount` + GST) ·
   `GET /invoices` · `GET /invoices/:id`
 - `POST /attendance/clock-in|clock-out` `{employee_id, pin, lat, lng, method}`
-  — PIN hash + geofence validated; outside/missing location → 422 with
+  - PIN hash + geofence validated; outside/missing location → 422 with
   `distance_m` when master `require_location` is on · `GET /attendance/today`
 - `POST /webauthn/challenge` (stub: issues challenge) · `POST /webauthn/verify`
   (501 `not_implemented`; production design is py_webauthn against
@@ -144,3 +144,22 @@ payslip PDF/email, atomic invoice-number allocation in Postgres.
   Demo data is labelled until live APIs connect. Architecture/plan:
   `docs/CONNECTED-APPS-PLAN.md`.
 - E2E: `e2e/assistant-journey.mjs` (30 checks).
+
+
+## Web and Android app: one codebase
+
+Unifloq web and the Android APK use the same Next.js frontend in `frontend/`.
+There is no separate app UI to maintain. A change in `frontend/app`,
+`frontend/components` or `frontend/lib` ships to both surfaces.
+
+- Web: deploy `frontend/` at unifloq.orynez.com.
+- Android: Capacitor wraps the same static export (`frontend/out`) through
+  `frontend/capacitor.config.ts` and `frontend/android/`, package
+  `com.orynez.unifloq`. Notifications live in `frontend/lib/notify.ts` and
+  `frontend/components/notify-init.tsx` (chat, tasks, attendance and leave).
+- Ready APK: `releases/Unifloq-v1.0.apk` in this branch bundle. Install by
+  sharing the file, allowing install from unknown apps, then allowing
+  Notifications and Location on first open.
+- Cross-device chat and push need the backend deployed plus Firebase Cloud
+  Messaging (`google-services.json` in `frontend/android/app/`, FCM key only
+  in backend env). Until then data stays per phone.

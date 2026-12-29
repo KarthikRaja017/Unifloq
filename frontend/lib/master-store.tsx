@@ -1,6 +1,6 @@
 "use client";
 /**
- * Master settings store — single source of truth for company, payroll,
+ * Master settings store - single source of truth for company, payroll,
  * attendance/geofence, invoice, leave, org and role configuration.
  *
  * PERSISTENCE: state is saved to localStorage (`unifloq-master-v2`)
@@ -144,7 +144,7 @@ export interface MasterState {
   holidays: Holiday[];
   /** employeeId -> profile image data URL (cropped 512px JPEG). Local
    *  persistence only; production moves this to Supabase Storage
-   *  (private `avatars` bucket, signed URLs — see supabase/RUN-FIRST.md). */
+   *  (private `avatars` bucket, signed URLs - see supabase/RUN-FIRST.md). */
   profileImages: Record<string, string>;
   connectors: ConnectorDef[];
 }
@@ -245,7 +245,7 @@ export function defaultMasterState(): MasterState {
       "emp-007": ["manager"], // Harish, Head of Customer Acquisition & Growth Strategy
     },
     viewAsRoleId: null,
-    // No salaries recorded yet — payroll starts honestly empty.
+    // No salaries recorded yet - payroll starts honestly empty.
     salaries: {},
     attendanceRecords: [],
     payrollRuns: [],
@@ -254,7 +254,7 @@ export function defaultMasterState(): MasterState {
     assistantNotes: [],
     connectors: defaultConnectors(),
     holidays: [],
-    // No profile images yet — initials avatars until each member uploads one.
+    // No profile images yet - initials avatars until each member uploads one.
     profileImages: {},
   };
 }
@@ -264,7 +264,7 @@ export const MASTER_STORAGE_KEY = "unifloq-master-v2";
 
 /**
  * Validate/migrate stored RBAC state. Old saves carry the simple
- * `roles: RolePermission[]` matrix (no rbacRoles) — those migrate to
+ * `roles: RolePermission[]` matrix (no rbacRoles) - those migrate to
  * the preset roles. Presets are protected, so any missing preset is
  * restored; a stored Super Admin is always re-locked to full access.
  */

@@ -1,10 +1,10 @@
 /**
- * Core team seed — the only people records shipped with Unifloq.
+ * Core team seed - the only people records shipped with Unifloq.
  *
- * Exactly the 7 known Orynez core members (name + role only). Every
+ * Exactly the 8 known Orynez core members (name + role only). Every
  * unknown field (email, phone, location, joined date, manager,
- * attendance, leave balance) is blank/0 — never invented — so the UI
- * can render "—" until real records arrive from the Flask API +
+ * attendance, leave balance) is blank/0 - never invented - so the UI
+ * can render "-" until real records arrive from the Flask API +
  * Supabase. Chennai is recorded for Karthik Raja only.
  *
  * The filename and the `employees` / `departments` / `attendanceToday`
@@ -27,7 +27,7 @@ type CoreMember = Pick<
   "id" | "empCode" | "name" | "role" | "designation" | "department" | "location" | "color" | "initials"
 >;
 
-/** The 7 core members. Department is the function their role owns. */
+/** The 8 core members. Department is the function their role owns. */
 const CORE_MEMBERS: CoreMember[] = [
   { id: "emp-001", empCode: "ORY-001", name: "Karthik Raja", role: "CEO", designation: "CEO", department: "Leadership", location: "Chennai", color: "#2563eb", initials: "KR" },
   { id: "emp-002", empCode: "ORY-002", name: "Joe", role: "Business Consultant", designation: "Business Consultant", department: "Leadership", location: "", color: "#65a30d", initials: "JO" },
@@ -36,6 +36,7 @@ const CORE_MEMBERS: CoreMember[] = [
   { id: "emp-005", empCode: "ORY-005", name: "Mythu", role: "Head of Finance & Fundraising", designation: "Head of Finance & Fundraising", department: "Finance", location: "", color: "#d97706", initials: "MY" },
   { id: "emp-006", empCode: "ORY-006", name: "Madhu", role: "Head of Sales & HR", designation: "Head of Sales & HR", department: "Sales & HR", location: "", color: "#db2777", initials: "MA" },
   { id: "emp-007", empCode: "ORY-007", name: "Harish", role: "Head of Customer Acquisition & Growth Strategy", designation: "Head of Customer Acquisition & Growth Strategy", department: "Growth", location: "", color: "#0891b2", initials: "HA" },
+  { id: "emp-008", empCode: "ORY-008", name: "Kurru Dharshini D", role: "Head of Client and Customer Acquisition", designation: "Head of Client and Customer Acquisition", department: "Growth", location: "", color: "#e11d48", initials: "KD" },
 ];
 
 export const coreTeam: Employee[] = CORE_MEMBERS.map((m) => ({
@@ -75,7 +76,7 @@ export const departments: Department[] = (() => {
 /** Department names only (Master settings / dropdowns stay in sync). */
 export const departmentNames: string[] = departments.map((d) => d.name);
 
-/** No attendance has been recorded yet — all buckets honestly zero. */
+/** No attendance has been recorded yet - all buckets honestly zero. */
 export const attendanceToday = [
   { label: "Present", value: 0, color: "#0d9488" },
   { label: "Remote", value: 0, color: "#2563eb" },

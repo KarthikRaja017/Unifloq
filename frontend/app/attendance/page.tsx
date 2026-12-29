@@ -14,6 +14,7 @@ import {
   type AttendanceRecord,
 } from "@/lib/master-store";
 import { haversineMeters } from "@/lib/payroll";
+import { notifyLocal } from "@/lib/notify";
 
 interface Coords { lat: number; lng: number; accuracy: number | null }
 
@@ -31,7 +32,7 @@ function captureLocation(timeoutMs = 6000): Promise<Coords> {
       (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy ?? null }),
       (err) => reject(new Error(
         err.code === err.PERMISSION_DENIED
-          ? "Location permission denied — allow location access in the browser to verify the geofence."
+          ? "Location permission denied - allow location access in the browser to verify the geofence."
           : "Could not capture location. Check GPS/browser settings and try again.",
       )),
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
@@ -51,6 +52,7 @@ export default function AttendancePage() {
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locationMsg, setLocationMsg] = useState("Location not captured yet.");
   const [busy, setBusy] = useState(false);
+  const [workMode, setWorkMode] = useState<"Office" | "WFH">("Office");
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -75,7 +77,7 @@ export default function AttendancePage() {
   const distance = coords && officeConfigured ? haversineMeters(coords.lat, coords.lng, cfg.lat, cfg.lng) : null;
   const within = distance !== null ? distance <= cfg.radiusM : null;
   const locationStatus = !officeConfigured
-    ? "Office location not configured in Master — no geofence check"
+    ? "Office location not configured in Master - no geofence check"
     : !coords
       ? "Location not captured"
       : within
@@ -99,7 +101,7 @@ export default function AttendancePage() {
       setLocationMsg(
         d <= cfg.radiusM
           ? `Inside the ${cfg.radiusM} m geofence around ${cfg.officeName} (${d} m away).`
-          : `Outside the geofence — ${d} m from ${cfg.officeName} (allowed radius ${cfg.radiusM} m). Clock-in will be flagged for admin review.`,
+          : `Outside the geofence - ${d} m from ${cfg.officeName} (allowed radius ${cfg.radiusM} m). Clock-in will be flagged for admin review.`,
       );
       return c;
     } catch (e) {
@@ -113,7 +115,7 @@ export default function AttendancePage() {
   const verifyBiometric = async () => {
     if (!cfg.allowBiometric) return showToast("Biometric clock-in is disabled in Master settings.", true);
     if (!window.PublicKeyCredential || !navigator.credentials?.create) {
-      return showToast("Biometric (passkey) is not available in this browser. Use your PIN instead — fingerprint via phone passkey needs HTTPS and a supported device.", true);
+      return showToast("Biometric (passkey) is not available in this browser. Use your PIN instead - fingerprint via phone passkey needs HTTPS and a supported device.", true);
     }
     try {
       const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
@@ -145,7 +147,7 @@ export default function AttendancePage() {
         showToast(`Biometric verified for ${emp!.name} via device passkey. Now clock in.`);
       }
     } catch {
-      showToast("Biometric verification was cancelled or failed. Use your PIN instead — passkeys need HTTPS and a supported device.", true);
+      showToast("Biometric verification was cancelled or failed. Use your PIN instead - passkeys need HTTPS and a supported device.", true);
     } finally {
       setBusy(false);
     }
@@ -161,8 +163,8 @@ export default function AttendancePage() {
     let used = coords;
     if (!used) used = await getLocation(true); // auto-capture on clock-in
     setBusy(false);
-    if (cfg.requireLocation && !used) {
-      showToast("Location could not be captured — clock-in recorded and flagged for admin verification.", true);
+    if (!used) {
+      return showToast("Location is required. Allow location permission and clock in again. WFH is allowed, but geo capture is mandatory.", true);
     }
     const dist = used && officeConfigured ? haversineMeters(used.lat, used.lng, cfg.lat, cfg.lng) : null;
     const inside = dist !== null ? dist <= cfg.radiusM : null;
@@ -171,7 +173,7 @@ export default function AttendancePage() {
     const lateAfter = new Date(now);
     lateAfter.setHours(sh || 9, (sm || 0) + cfg.graceMins, 0, 0);
     const status: AttendanceRecord["status"] =
-      inside === false ? "Outside geofence" : now > lateAfter ? "Late" : "Present";
+      workMode === "WFH" ? "Present" : inside === false ? "Outside geofence" : now > lateAfter ? "Late" : "Present";
     addAttendance({
       id: `att-${Date.now()}`,
       employeeId,
@@ -188,7 +190,8 @@ export default function AttendancePage() {
     });
     setPin("");
     setBiometricVerified(false);
-    showToast(`${emp!.name} clocked in (${method}) — status: ${status}.`);
+    showToast(`${emp!.name} clocked in (${method}, ${workMode}) - status: ${status}.`);
+    void notifyLocal("Attendance", `${emp!.name} clocked in (${workMode})`, "/attendance/");
   };
 
   const clockOut = () => {
@@ -224,7 +227,7 @@ export default function AttendancePage() {
       <Shell>
         <PageHeader eyebrow="Employee management" title="Attendance" text="Clock in with PIN or phone biometric, verified against the office geofence." />
         <section className="card">
-          <EmptyState title="No data yet — add employees first"
+          <EmptyState title="No data yet - add employees first"
             text="Attendance needs people in the directory before anyone can clock in."
             action={<Link className="button" href="/employees/new"><Icon name="plus" size={16} /> Add employee</Link>} />
         </section>
@@ -292,7 +295,11 @@ export default function AttendancePage() {
             It needs HTTPS and a supported device/browser; otherwise use the PIN.
           </p>
 
-          <div className="clock-actions">
+          <div className="clock-actions" role="group" aria-label="Work mode">
+              <button className={workMode === "Office" ? "button teal" : "button secondary"} onClick={() => setWorkMode("Office")}>Office</button>
+              <button className={workMode === "WFH" ? "button teal" : "button secondary"} onClick={() => setWorkMode("WFH")}>WFH</button>
+            </div>
+            <div className="clock-actions">
             <button className="button teal" data-testid="clock-in" onClick={clockIn} disabled={busy}>
               <Icon name="clock" size={18} /> Clock in
             </button>
@@ -310,7 +317,7 @@ export default function AttendancePage() {
           <p className="muted" style={{ marginTop: 0 }}>
             {officeConfigured
               ? `${cfg.officeName.replace(/\s*\(demo\)/i, "")} · ${cfg.lat.toFixed(4)}, ${cfg.lng.toFixed(4)} · radius ${cfg.radiusM} m.`
-              : "Office location not configured yet — set latitude/longitude in Master to enable the geofence."}
+              : "Office location not configured yet - set latitude/longitude in Master to enable the geofence."}
             Location needs browser permission; it is captured on demand and automatically on clock-in.
           </p>
           <svg className="geofence-svg" viewBox="0 0 220 220" role="img" aria-label="Geofence map">
@@ -352,7 +359,7 @@ export default function AttendancePage() {
       <section className="card" style={{ marginTop: 22 }}>
         <h2>Attendance history</h2>
         {state.attendanceRecords.length === 0 ? (
-          <p className="muted" data-testid="attendance-empty">No data yet — no clock-ins recorded. Select an employee, enter the PIN and clock in; the record will appear here.</p>
+          <p className="muted" data-testid="attendance-empty">No data yet - no clock-ins recorded. Select an employee, enter the PIN and clock in; the record will appear here.</p>
         ) : (
           <div className="data-table-wrap"><table className="data-table">
             <thead><tr>
@@ -367,9 +374,9 @@ export default function AttendancePage() {
                     <td><strong>{e?.name ?? r.employeeId}</strong><br /><small className="muted">{e?.empCode}</small></td>
                     <td className="col-hide">{r.date}</td>
                     <td>{timeLabel(r.clockIn)}</td>
-                    <td className="col-hide">{r.clockOut ? timeLabel(r.clockOut) : "—"}</td>
+                    <td className="col-hide">{r.clockOut ? timeLabel(r.clockOut) : "-"}</td>
                     <td className="col-hide">{r.lat !== null && r.lng !== null ? `${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}` : "Not captured"}</td>
-                    <td className="num col-hide">{r.distanceM !== null ? `${r.distanceM} m` : "—"}</td>
+                    <td className="num col-hide">{r.distanceM !== null ? `${r.distanceM} m` : "-"}</td>
                     <td className="col-hide"><span className="badge violet">{r.method}</span></td>
                     <td><span className={`badge ${r.status === "Present" ? "" : r.status === "Late" ? "late" : "outside"}`}>{r.status}</span></td>
                   </tr>
@@ -389,7 +396,7 @@ export default function AttendancePage() {
         <p className="muted">Today&apos;s clock-ins grouped by location (rounded to ~11 m). Groups with multiple employees from the identical spot, and any outside-geofence record, should be reviewed by admin.</p>
         <div data-testid="admin-verification">
           {locationGroups.length === 0 && todaysRecords.every((r) => r.withinGeofence !== false) ? (
-            <p className="muted">Nothing to verify yet — no located clock-ins today.</p>
+            <p className="muted">Nothing to verify yet - no located clock-ins today.</p>
           ) : (
             <>
               {locationGroups.map(([key, records]) => (
@@ -399,7 +406,7 @@ export default function AttendancePage() {
                     <strong>{key}</strong>
                     <div className="muted">
                       {records.map((r) => employees.find((e) => e.id === r.employeeId)?.name ?? r.employeeId).join(", ")}
-                      {records.length > 1 ? " — same location, verify" : " — single clock-in"}
+                      {records.length > 1 ? " - same location, verify" : " - single clock-in"}
                     </div>
                   </div>
                   <span className={`badge ${records.length > 1 ? "late" : ""}`}>{records.length} record{records.length === 1 ? "" : "s"}</span>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Unifloq</string>
+    <string name="title_activity_main">Unifloq</string>
+    <string name="package_name">com.orynez.unifloq</string>
+    <string name="custom_url_scheme">com.orynez.unifloq</string>
+</resources>

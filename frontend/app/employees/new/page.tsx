@@ -22,7 +22,7 @@ export default function NewEmployee() {
       <h2>{steps[step]}</h2><div className="form-grid">
         {step === 0 && <><label className="field">Full name<input required placeholder="Employee name" /></label><label className="field">Work email<input type="email" placeholder="name@orynez.com" /></label><label className="field">Phone<input placeholder="+91…" /></label><label className="field">Date of birth<input type="date" /></label></>}
         {step === 1 && <><label className="field">Employee code<input placeholder="Employee code" /><small>Must be unique.</small></label><label className="field">Department<Dropdown ariaLabel="Department" value={department || state.departments[0] || ""}
-        placeholder={state.departments.length ? "Select department" : "No departments yet — add one in Master"}
+        placeholder={state.departments.length ? "Select department" : "No departments yet - add one in Master"}
         disabled={state.departments.length === 0} onChange={setDepartment}
         options={state.departments.map((d) => ({ value: d, label: d }))} /></label><label className="field">Designation<input placeholder="Full-stack Developer" /></label><label className="field">Joining date<input type="date" /></label></>}
         {step === 2 && <><label className="field">PAN<input placeholder="ABCDE1234F" pattern="[A-Z]{5}[0-9]{4}[A-Z]" /></label><label className="field">Aadhaar last 4<input inputMode="numeric" maxLength={4} placeholder="1234" /><small>Store only what policy requires.</small></label><label className="field full">Documents<input type="file" multiple /><small>PDF/JPG/PNG, maximum 10 MB each.</small></label></>}
