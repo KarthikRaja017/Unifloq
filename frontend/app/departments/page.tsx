@@ -61,7 +61,7 @@ export default function DepartmentsPage() {
     )}
     {depts.length === 0 ? (
       <section className="card">
-        <EmptyState title="No data yet — add your first department"
+        <EmptyState title="No data yet - add your first department"
           text="Departments organise people, payroll and project staffing."
           action={canCreate ? <button className="button" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Add department</button> : undefined} />
       </section>
@@ -70,9 +70,9 @@ export default function DepartmentsPage() {
         <p className="eyebrow" style={{ color: d.color }}>{d.head?.designation || "Department"}</p>
         <h2>{d.name}</h2>
         <div className="big">{d.members.length}</div>
-        <p className="muted">{d.members.length === 1 ? "person" : "people"} • led by <strong>{d.head?.name ?? "—"}</strong></p>
+        <p className="muted">{d.members.length === 1 ? "person" : "people"} • led by <strong>{d.head?.name ?? "-"}</strong></p>
         <div className="progress"><i style={{ width: `${people.length ? Math.round((d.members.length / people.length) * 100) : 0}%`, background: d.color }} /></div>
-        {d.members.length === 0 && <p className="muted">No members yet — assign people from the directory.</p>}
+        {d.members.length === 0 && <p className="muted">No members yet - assign people from the directory.</p>}
         {canDelete && <button type="button" className="button secondary small danger dept-delete"
           data-testid={`delete-department-${slug(d.name)}`} aria-label={`Delete ${d.name} department`}
           onClick={() => remove(d.name)}><Icon name="trash" size={15} /> Delete department</button>}
@@ -80,14 +80,14 @@ export default function DepartmentsPage() {
     )}
     <div className="grid-2" style={{ marginTop: 14 }}><section className="card"><h2>Reporting structure</h2>
       {people.length === 0
-        ? <EmptyState compact icon="users" title="No data yet — add people first" text="The reporting structure is built from employee records." />
+        ? <EmptyState compact icon="users" title="No data yet - add people first" text="The reporting structure is built from employee records." />
         : <div className="org">
             <div className="org-node"><strong>Karthik Raja</strong><span>CEO</span></div>
-            {depts.map((d) => <div className="org-node" key={d.name} style={{ marginLeft: 28 }}><span><strong>{d.head?.name ?? "—"}</strong><br /><small className="muted">{d.name}</small></span><span>{d.members.length} {d.members.length === 1 ? "person" : "people"}</span></div>)}
+            {depts.map((d) => <div className="org-node" key={d.name} style={{ marginLeft: 28 }}><span><strong>{d.head?.name ?? "-"}</strong><br /><small className="muted">{d.name}</small></span><span>{d.members.length} {d.members.length === 1 ? "person" : "people"}</span></div>)}
           </div>}
     </section><aside className="card"><Illustration variant="people" /><h3>Designations</h3>
       {state.designations.length === 0
-        ? <p className="muted">No designations yet — add them in Master → Departments / Designations.</p>
+        ? <p className="muted">No designations yet - add them in Master → Departments / Designations.</p>
         : <div className="chip-row" style={{ marginBottom: 0 }}>{state.designations.map((d) => <span className="chip" key={d}>{d}</span>)}</div>}
     </aside></div>
     {toast && <div className="toast" data-testid="departments-toast" role="status"><Icon name="check-circle" size={19} /> {toast}</div>}

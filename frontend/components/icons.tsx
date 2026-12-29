@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Unifloq icon set — hand-written, Lucide-style stroke icons.
+ * Unifloq icon set - hand-written, Lucide-style stroke icons.
  * Zero dependency: consistent 24×24 viewBox, 2px stroke, round caps/joins,
  * `currentColor` so each call site keeps its existing colour tint.
  */

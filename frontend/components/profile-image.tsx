@@ -1,6 +1,6 @@
 "use client";
 /**
- * Profile image editor — add / change / remove a member's photo.
+ * Profile image editor - add / change / remove a member's photo.
  *
  * Flow: pick file → validate (PNG/JPEG/WebP, ≤5 MB, ≥128×128) →
  * crop preview (drag to reposition, zoom slider) → save a 512×512
@@ -64,7 +64,7 @@ export function ProfileImageEditor({
       return;
     }
     if (file.size > MAX_SOURCE_BYTES) {
-      setError(`Image is ${(file.size / 1024 / 1024).toFixed(1)} MB — maximum is 5 MB.`);
+      setError(`Image is ${(file.size / 1024 / 1024).toFixed(1)} MB - maximum is 5 MB.`);
       return;
     }
     const url = URL.createObjectURL(file);
@@ -72,7 +72,7 @@ export function ProfileImageEditor({
     img.onload = () => {
       if (img.naturalWidth < MIN_DIMENSION || img.naturalHeight < MIN_DIMENSION) {
         URL.revokeObjectURL(url);
-        setError(`Image is ${img.naturalWidth}×${img.naturalHeight} — minimum is ${MIN_DIMENSION}×${MIN_DIMENSION}.`);
+        setError(`Image is ${img.naturalWidth}×${img.naturalHeight} - minimum is ${MIN_DIMENSION}×${MIN_DIMENSION}.`);
         return;
       }
       setZoom(1);
@@ -122,7 +122,7 @@ export function ProfileImageEditor({
       closeCrop();
       onToast?.(`Profile photo updated for ${employee.name}.`);
     } catch {
-      setError("Could not process that image — try another file.");
+      setError("Could not process that image - try another file.");
     } finally {
       setSaving(false);
     }

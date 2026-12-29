@@ -12,3 +12,10 @@ __pycache__/
 .DS_Store
 *.log
 coverage/
+*.tsbuildinfo
+apk-native/assets/
+apk-native/build/
+frontend/android/app/src/main/assets/public/
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/

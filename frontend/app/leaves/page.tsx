@@ -6,6 +6,7 @@ import { Illustration } from "@/components/illustrations";
 import { PageHeader, Shell, StatCard } from "@/components/shell";
 import { allEmployees, useMaster } from "@/lib/master-store";
 import { Dropdown, EmptyState } from "@/components/ui";
+import { notifyLocal } from "@/lib/notify";
 
 export default function LeavesPage() {
   const { can, ready } = useAccess();
@@ -46,6 +47,7 @@ export default function LeavesPage() {
   const decide = (id: string, status: "Approved" | "Rejected") => {
     update({ leaveRequests: requests.map((r) => (r.id === id ? { ...r, status } : r)) });
     setToast(`Leave request ${id} ${status.toLowerCase()}.`);
+    void notifyLocal("Leave " + status.toLowerCase(), `Leave request ${id} was ${status.toLowerCase()} by admin.`, "/leaves/");
   };
 
   return <Shell>
@@ -54,7 +56,7 @@ export default function LeavesPage() {
     {applying && canCreate && (
       <form className="card leave-apply" data-testid="apply-leave-form" onSubmit={apply}>
         <h2>Apply for leave</h2>
-        <p className="muted">Applying as Karthik Raja. The request lands in the list below as Pending — no self-approval.</p>
+        <p className="muted">Applying as Karthik Raja. The request lands in the list below as Pending - no self-approval.</p>
         <div className="form-grid">
           <label className="field">Leave type
             <Dropdown ariaLabel="Leave type" value={form.type || state.leaveTypes[0]?.name || ""}
@@ -77,12 +79,12 @@ export default function LeavesPage() {
       <StatCard label="Pending" value={String(pending)} note="Manager review" color="#d97706" icon="clock" />
       <StatCard label="Approved" value={String(approved)} note="All recorded requests" color="#0d9488" icon="check-circle" />
       <StatCard label="On leave today" value={String(onLeaveToday)} note="Approved leave covering today" color="#db2777" icon="calendar" />
-      <StatCard label="Avg. balance" value={avgBalance === null ? "—" : `${avgBalance} days`} note={avgBalance === null ? "No balance data yet" : "Across employees"} color="#2563eb" icon="layers" />
+      <StatCard label="Avg. balance" value={avgBalance === null ? "-" : `${avgBalance} days`} note={avgBalance === null ? "No balance data yet" : "Across employees"} color="#2563eb" icon="layers" />
     </section>
     <div className="grid-2">
       <section className="card"><h2>Requests</h2>
         {requests.length === 0 && <EmptyState compact icon="calendar" title="No leave requests yet"
-          text="No data yet — apply for leave and it will appear here for approval."
+          text="No data yet - apply for leave and it will appear here for approval."
           action={canCreate ? <button type="button" className="button small" onClick={() => setApplying(true)}><Icon name="plus" size={15} /> Apply leave</button> : undefined} />}
         {requests.map(r => <div className="person-row" key={r.id}>
           <span className="dot" style={{ background: r.color }} />

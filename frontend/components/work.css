@@ -1,4 +1,4 @@
-/* Projects + Team Chat (work modules) — compact dense SaaS UI.
+/* Projects + Team Chat (work modules) - compact dense SaaS UI.
    Imported only by app/projects/page.tsx and app/chat/page.tsx.
    All classes are wk- prefixed to avoid colliding with globals.css. */
 .wk{font-size:14px;color:var(--ink);min-width:0}

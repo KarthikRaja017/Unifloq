@@ -1,6 +1,6 @@
 /**
  * Pure payroll calculations for Unifloq (frontend demo mirror).
- * No React, no storage — every function is unit-testable in isolation.
+ * No React, no storage - every function is unit-testable in isolation.
  * Statutory figures are approximations for preview; production payroll
  * must be validated against current PF/ESI/PT/TDS rules before payout.
  */
@@ -71,7 +71,7 @@ export function professionalTax(gross: number, slabs: PtSlab[]): number {
  * Approximate monthly TDS under the new tax regime (FY 2024-25 slabs):
  * ₹75,000 standard deduction, 87A rebate up to ₹7L taxable income,
  * 4% health & education cess. Annualised from monthly gross / 12.
- * This is an estimate only — actual TDS depends on declarations,
+ * This is an estimate only - actual TDS depends on declarations,
  * regime choice, other income and mid-year changes.
  */
 export function monthlyTds(monthlyGross: number): number {

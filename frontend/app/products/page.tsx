@@ -87,7 +87,7 @@ export default function ProductsPage() {
                   </>
                 ) : (
                   <EmptyState compact icon="layers"
-                    title={c.enabled ? "No live data yet — add the API endpoint" : "Not connected yet"}
+                    title={c.enabled ? "No live data yet - add the API endpoint" : "Not connected yet"}
                     text={isAdmin
                       ? "Add the endpoint and API key in Master → Connectors; data widgets and assistant answers will use the live API."
                       : "Ask a Super Admin to connect this product."} />
@@ -97,7 +97,7 @@ export default function ProductsPage() {
                   {c.enabled && (
                     <a className="button" href={c.endpoint || "#"} target="_blank" rel="noreferrer"
                       data-testid={`product-open-${c.id}`}
-                      onClick={(e) => { if (!c.endpoint) { e.preventDefault(); setToast(`${c.product} has no live URL yet — add it in Master → Connectors.`); } }}>
+                      onClick={(e) => { if (!c.endpoint) { e.preventDefault(); setToast(`${c.product} has no live URL yet - add it in Master → Connectors.`); } }}>
                       Open {c.product} <Icon name="arrow-right" size={16} />
                     </a>
                   )}
@@ -105,7 +105,7 @@ export default function ProductsPage() {
                     <button className="button secondary" data-testid={`product-toggle-${c.id}`}
                       onClick={() => {
                         patch(c.id, { enabled: !c.enabled, status: !c.enabled && c.endpoint ? "Connected" : "Not connected", lastSync: !c.enabled && c.endpoint ? new Date().toISOString() : c.lastSync });
-                        setToast(`${c.product} ${!c.enabled ? "enabled — add its API endpoint to go live" : "disconnected"}.`);
+                        setToast(`${c.product} ${!c.enabled ? "enabled - add its API endpoint to go live" : "disconnected"}.`);
                       }}>
                       {c.enabled ? "Disconnect" : "Connect"}
                     </button>
@@ -114,7 +114,7 @@ export default function ProductsPage() {
 
                 {isAdmin && (
                   <div style={{ marginTop: 16 }}>
-                    <p className="muted" style={{ margin: "0 0 8px" }}><strong>Data access by role</strong> — tick scopes each role may see:</p>
+                    <p className="muted" style={{ margin: "0 0 8px" }}><strong>Data access by role</strong> - tick scopes each role may see:</p>
                     {state.rbacRoles.filter((r) => !r.isSuperAdmin).map((r) => (
                       <div key={r.id} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
                         <strong style={{ minWidth: 92 }}>{r.name}</strong>

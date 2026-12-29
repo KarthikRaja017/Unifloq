@@ -29,7 +29,7 @@ export default function ProfilePage() {
     try {
       const raw = window.localStorage.getItem(PROFILE_KEY);
       if (raw) setEdits((prev) => ({ ...prev, ...(JSON.parse(raw) as Partial<ProfileEdits>) }));
-    } catch { /* storage blocked — fall back to directory record */ }
+    } catch { /* storage blocked - fall back to directory record */ }
   }, []);
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function ProfilePage() {
         <PageHeader eyebrow="Account" title="My Profile" text="Your personal, role and workspace details." />
         <section className="card">
           <EmptyState title="No profile data yet"
-            text="No data yet — add your employee record and your profile will appear here."
+            text="No data yet - add your employee record and your profile will appear here."
             action={<Link className="button" href="/employees/new"><Icon name="plus" size={16} /> Add employee</Link>} />
         </section>
       </Shell>
@@ -111,9 +111,9 @@ export default function ProfilePage() {
       </section>
 
       <section className="stats-grid" aria-label="Profile summary">
-        <StatCard label="Attendance" value={me.attendance ? `${me.attendance}%` : "—"}
+        <StatCard label="Attendance" value={me.attendance ? `${me.attendance}%` : "-"}
           note={myAttendance.length ? `${myAttendance.length} clock-ins recorded` : "No attendance data yet"} color="#0d9488" icon="calendar-check" />
-        <StatCard label="Leave balance" value={me.leaveBalance ? `${me.leaveBalance} days` : "—"}
+        <StatCard label="Leave balance" value={me.leaveBalance ? `${me.leaveBalance} days` : "-"}
           note={me.leaveBalance ? "All leave types" : "No balance data yet"} color="#db2777" icon="calendar" />
         <StatCard label="Department" value={dash(department)} note={dash(me.designation)} color="#2563eb" icon="building" />
         <StatCard label="Role" value={role.name} note={isViewAs ? "View-as preview" : "Your access role"} color="#7c3aed" icon="shield" />
@@ -166,7 +166,7 @@ export default function ProfilePage() {
             <h2>Role &amp; permissions</h2>
             <p className="muted">
               You are signed in as <strong>{role.name}</strong>
-              {isViewAs ? " (view-as preview — exit the preview in the top bar to return to Super Admin)" : ""}.
+              {isViewAs ? " (view-as preview - exit the preview in the top bar to return to Super Admin)" : ""}.
               {assignedRoles.length > 0 && <> Assigned roles: {assignedRoles.map((r) => r!.name).join(", ")}.</>}
             </p>
             <div className="perm-list">
@@ -191,7 +191,7 @@ export default function ProfilePage() {
             <h2>Attendance summary</h2>
             {myAttendance.length === 0 ? (
               <EmptyState compact icon="clock" title="No attendance data yet"
-                text="No data yet — your clock-ins will appear here after you clock in."
+                text="No data yet - your clock-ins will appear here after you clock in."
                 action={<Link className="button secondary small" href="/attendance">Open attendance</Link>} />
             ) : (
               <>
@@ -216,11 +216,11 @@ export default function ProfilePage() {
               <>
                 {myAttendance.slice(0, 5).map((r) => (
                   <div className="activity-row" key={`a-${r.id}`}><span className="dot" style={{ background: "#0d9488" }} />
-                    <div><strong>Clock-in — {r.status}</strong><div className="muted">{r.method}</div></div><time>{r.date}</time></div>
+                    <div><strong>Clock-in - {r.status}</strong><div className="muted">{r.method}</div></div><time>{r.date}</time></div>
                 ))}
                 {myLeaves.slice(0, 5).map((r) => (
                   <div className="activity-row" key={`l-${r.id}`}><span className="dot" style={{ background: r.color }} />
-                    <div><strong>Leave {r.status.toLowerCase()} — {r.type}</strong><div className="muted">{r.dates}</div></div><time>{r.from}</time></div>
+                    <div><strong>Leave {r.status.toLowerCase()} - {r.type}</strong><div className="muted">{r.dates}</div></div><time>{r.from}</time></div>
                 ))}
               </>
             )}
@@ -230,7 +230,7 @@ export default function ProfilePage() {
         <div className="profile-col">
           <section className="card" id="profile-leave">
             <h2>Leave</h2>
-            <p className="muted">Balance: {me.leaveBalance ? `${me.leaveBalance} days across all leave types.` : "— (no balance data yet)"}</p>
+            <p className="muted">Balance: {me.leaveBalance ? `${me.leaveBalance} days across all leave types.` : "- (no balance data yet)"}</p>
             {state.leaveTypes.length > 0 && (
               <div className="chip-row">
                 {state.leaveTypes.map((t) => <span className="chip" key={t.id}>{t.name} · {t.daysPerYear}/yr</span>)}
@@ -238,7 +238,7 @@ export default function ProfilePage() {
             )}
             {myLeaves.length === 0 ? (
               <EmptyState compact icon="calendar" title="No leave requests yet"
-                text="No data yet — your leave requests will appear here."
+                text="No data yet - your leave requests will appear here."
                 action={<Link className="button secondary small" href="/leaves">Apply leave</Link>} />
             ) : myLeaves.map((r) => (
               <div className="person-row" key={r.id}>
@@ -265,7 +265,7 @@ export default function ProfilePage() {
               </>
             ) : (
               <EmptyState compact icon="wallet" title="No payslip data yet"
-                text="No data yet — payslips appear once salary data is added on the Payroll page."
+                text="No data yet - payslips appear once salary data is added on the Payroll page."
                 action={<Link className="button secondary small" href="/payroll">Open payroll</Link>} />
             )}
           </section>
@@ -273,7 +273,7 @@ export default function ProfilePage() {
           <section className="card" id="profile-documents">
             <h2>Documents</h2>
             <EmptyState compact icon="file-text" title="No documents yet"
-              text="No data yet — identity and employment documents will appear here once uploaded. Access is permission-gated." />
+              text="No data yet - identity and employment documents will appear here once uploaded. Access is permission-gated." />
           </section>
 
           <section className="card" id="profile-security">
@@ -282,15 +282,15 @@ export default function ProfilePage() {
               <div className="perm-row">
                 <span className="nav-icon" style={{ background: "#0d94881f", color: "#0d9488" }}><Icon name="lock" size={16} /></span>
                 <span><strong>Attendance PIN</strong><br /><small className="muted">
-                  {state.attendance.requirePin ? "Required for clock-in" : "Not required — enable in Master settings"}
+                  {state.attendance.requirePin ? "Required for clock-in" : "Not required - enable in Master settings"}
                 </small></span>
               </div>
               <div className="perm-row">
                 <span className="nav-icon" style={{ background: "#7c3aed1f", color: "#7c3aed" }}><Icon name="fingerprint" size={16} /></span>
                 <span><strong>Biometric (passkey)</strong><br /><small className="muted">
                   {state.attendance.allowBiometric
-                    ? "Allowed — verify fingerprint/face on the Attendance page"
-                    : "Disabled — enable in Master settings"}
+                    ? "Allowed - verify fingerprint/face on the Attendance page"
+                    : "Disabled - enable in Master settings"}
                 </small></span>
               </div>
             </div>

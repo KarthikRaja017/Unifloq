@@ -30,7 +30,7 @@ export default function EmployeesPage() {
   };
 
   return <Shell>
-    <PageHeader eyebrow="Employee management" title="People directory" text="The HR backbone of Unifloq — one trusted record for every employee, department and reporting line."
+    <PageHeader eyebrow="Employee management" title="People directory" text="The HR backbone of Unifloq - one trusted record for every employee, department and reporting line."
       action={canCreate ? <Link className="button" href="/employees/new"><Icon name="plus" size={17} /> Add employee</Link> : undefined} />
     <section className="stats-grid">
       <StatCard label="Total people" value={String(people.length)} note="In the directory" color="#2563eb" icon="users" />
@@ -46,7 +46,7 @@ export default function EmployeesPage() {
     {rows.length ? <div className="table-wrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Manager</th><th>Location</th><th>Attendance</th><th>Status</th>{(canEdit || canDelete) && <th>Actions</th>}</tr></thead><tbody>
       {rows.map(e => <tr key={e.id}>
         <td><Link className="person-row" href={`/employees/${e.id}`}><Avatar initials={e.initials} color={e.color} src={e.avatarUrl} name={e.name} /><span><strong>{e.name}</strong><br /><small className="muted">{dash(e.empCode)} • {dash(e.designation)}</small></span></Link></td>
-        <td>{dash(e.department)}</td><td>{dash(e.manager)}</td><td>{dash(e.location)}</td><td>{e.attendance ? `${e.attendance}%` : "—"}</td>
+        <td>{dash(e.department)}</td><td>{dash(e.manager)}</td><td>{dash(e.location)}</td><td>{e.attendance ? `${e.attendance}%` : "-"}</td>
         <td><span className={`badge ${e.status === "On leave" ? "leave" : e.status === "Probation" ? "probation" : ""}`}>{e.status}</span></td>
         {(canEdit || canDelete) && <td><span className="row-actions">
           {canEdit && <Link className="button secondary small" href={`/employees/${e.id}`} data-testid={`edit-employee-${e.id}`} aria-label={`Edit ${e.name}`}><Icon name="pencil" size={15} /> Edit</Link>}
@@ -54,7 +54,7 @@ export default function EmployeesPage() {
         </span></td>}
       </tr>)}
     </tbody></table></div> : <section className="card">{people.length === 0
-      ? <EmptyState title="No data yet — add your first employee" text="Employee records will appear here once added."
+      ? <EmptyState title="No data yet - add your first employee" text="Employee records will appear here once added."
           action={canCreate ? <Link className="button" href="/employees/new"><Icon name="plus" size={16} /> Add employee</Link> : undefined} />
       : <EmptyState title="No people match those filters" text="Try a different search, department or status." />}</section>}
     {toast && <div className="toast" data-testid="employees-toast" role="status"><Icon name="check-circle" size={19} /> {toast}</div>}

@@ -31,7 +31,7 @@ export default function ConnectorsPage() {
       lastSync: new Date().toISOString(),
     });
     setKeys((k) => ({ ...k, [c.id]: "" }));
-    setToast(`${c.product} ${c.endpoint && key ? "connected" : "enabled — add endpoint + API key to go live"}.`);
+    setToast(`${c.product} ${c.endpoint && key ? "connected" : "enabled - add endpoint + API key to go live"}.`);
   };
 
   return (
@@ -49,7 +49,7 @@ export default function ConnectorsPage() {
       </section>
 
       {state.connectors.length === 0 ? (
-        <section className="card"><EmptyState title="No connectors yet" text="No data yet — product connectors will appear here once configured." /></section>
+        <section className="card"><EmptyState title="No connectors yet" text="No data yet - product connectors will appear here once configured." /></section>
       ) : (
       <div className="grid-2">
         {state.connectors.map((c) => (
@@ -74,7 +74,7 @@ export default function ConnectorsPage() {
             <div className="field">
               <label htmlFor={`key-${c.id}`}>API key {c.apiKeyMasked && `(saved: ${c.apiKeyMasked})`}</label>
               <input id={`key-${c.id}`} type="password" autoComplete="off"
-                data-testid={`connector-key-${c.id}`} placeholder="Paste key — stored masked only"
+                data-testid={`connector-key-${c.id}`} placeholder="Paste key - stored masked only"
                 value={keys[c.id] ?? ""} disabled={!canEdit}
                 onChange={(e) => setKeys((k) => ({ ...k, [c.id]: e.target.value }))} />
             </div>
@@ -102,7 +102,7 @@ export default function ConnectorsPage() {
 
             <p className="muted" style={{ marginTop: 12 }}>
               Last sync: {c.lastSync ? new Date(c.lastSync).toLocaleString("en-IN") : "never"}
-              {!c.endpoint && " · No endpoint yet — add one above to connect live data."}
+              {!c.endpoint && " · No endpoint yet - add one above to connect live data."}
             </p>
             <div style={{ display: "flex", gap: 9, flexWrap: "wrap", marginTop: 8 }}>
               {canEdit && (

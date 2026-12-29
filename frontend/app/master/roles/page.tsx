@@ -89,7 +89,7 @@ export default function RolesPage() {
       isPreset: false,
       permissions: emptyMatrix(),
     };
-    saveRoles([...roles, role], `Role “${name}” created — now set its permissions below.`);
+    saveRoles([...roles, role], `Role “${name}” created - now set its permissions below.`);
     setSelectedId(role.id);
     setNewName("");
     setNewDescription("");
@@ -190,7 +190,7 @@ export default function RolesPage() {
       <PageHeader
         eyebrow="Master settings"
         title="Roles & permissions"
-        text="Build roles page by page — view, create, edit, delete, approve and export. Changes save instantly and the View as preview shows exactly what each role can reach."
+        text="Build roles page by page - view, create, edit, delete, approve and export. Changes save instantly and the View as preview shows exactly what each role can reach."
         action={<Link className="button secondary" href="/master"><Icon name="arrow-left" size={16} /> Master settings</Link>}
       />
 
@@ -291,7 +291,7 @@ export default function RolesPage() {
               onChange={setAssignEmployeeId}
               options={employees.map((e) => ({ value: e.id, label: e.name, detail: `${dash(e.empCode)} · ${dash(e.department)}` }))} />
           </label>
-          {employees.length === 0 && <EmptyState compact icon="users" title="No data yet — add employees first" text="Role assignments appear once people are in the directory." />}
+          {employees.length === 0 && <EmptyState compact icon="users" title="No data yet - add employees first" text="Role assignments appear once people are in the directory." />}
           <div className="chip-toggle-row" role="group" aria-label="Roles for selected employee">
             {roles.map((role) => {
               const active = assignedIds.includes(role.id);
@@ -345,7 +345,7 @@ export default function RolesPage() {
           )}
           {selected.isPreset && !selected.isSuperAdmin && (
             <p className="muted" data-testid="role-preset-note">
-              Preset roles are view/clone only — clone “{selected.name}” to make an editable copy.
+              Preset roles are view/clone only - clone “{selected.name}” to make an editable copy.
             </p>
           )}
 
@@ -433,7 +433,7 @@ export default function RolesPage() {
             Turning view off removes every action on that page.
           </p>
           <div className="form-actions">
-            <span className="muted">Previewing a role without Master access will show the access-denied page — exit from the banner at the top.</span>
+            <span className="muted">Previewing a role without Master access will show the access-denied page - exit from the banner at the top.</span>
             <button type="button" className="button" data-testid={`view-as-selected`}
               onClick={() => setViewAs(selected.isSuperAdmin ? null : selected.id)}>
               <Icon name="eye" size={17} /> View as {selected.name}

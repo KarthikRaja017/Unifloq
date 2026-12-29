@@ -48,7 +48,7 @@ export function Assistant() {
     {
       id: 0,
       from: "assistant",
-      text: "Hi Karthik! I'm the Unifloq Assistant — free, in-house, no API keys. Say “I need to take leave”, “add employee”, or ask “who is on leave today?”",
+      text: "Hi Karthik! I'm the Unifloq Assistant - free, in-house, no API keys. Say “I need to take leave”, “add employee”, or ask “who is on leave today?”",
       quickReplies: QUICK_ACTIONS.slice(0, 5),
     },
   ]);
@@ -152,7 +152,7 @@ export function Assistant() {
     const Ctor = (w.SpeechRecognition ?? w.webkitSpeechRecognition) as
       (new () => { lang: string; onresult: (e: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void; onend: () => void; start: () => void }) | undefined;
     if (!Ctor) {
-      push({ from: "assistant", text: "Voice input isn't supported in this browser — type instead. (I always reply in text, never speak.)" });
+      push({ from: "assistant", text: "Voice input isn't supported in this browser - type instead. (I always reply in text, never speak.)" });
       return;
     }
     const rec = new Ctor();

@@ -1,11 +1,11 @@
 /**
- * Orynez product connectors. Product definitions and data scopes only —
+ * Orynez product connectors. Product definitions and data scopes only -
  * every connector starts disconnected and there are no sample/KPI
  * numbers anywhere: a product shows data only after a real REST
  * endpoint + API key is connected in Master → Connectors.
  * Real integration contract: GET {endpoint}/summary with
  * Authorization: Bearer <key> returning { metrics: {...} }.
- * Keys are stored masked only — never shown in chat or UI after entry.
+ * Keys are stored masked only - never shown in chat or UI after entry.
  */
 export interface ConnectorDef {
   id: string;
@@ -32,7 +32,7 @@ export const CONNECTOR_PRODUCTS: Omit<ConnectorDef, "enabled" | "endpoint" | "ap
   { id: "unifloq", product: "Unifloq", tagline: "This platform (internal)", colour: "#0891b2", scopes: ["employees", "payroll"] },
 ];
 
-/** All connectors start disconnected — no endpoint, no key, no data. */
+/** All connectors start disconnected - no endpoint, no key, no data. */
 export function defaultConnectors(): ConnectorDef[] {
   return CONNECTOR_PRODUCTS.map((p) => ({
     ...p,
@@ -54,7 +54,7 @@ export const CONNECTOR_EMPTY_DATA: Record<string, { headline: string; rows: [str
     CONNECTOR_PRODUCTS.map((p): [string, { headline: string; rows: [string, string][] }] => [
       p.id,
       {
-        headline: `${p.product} is not connected yet — no data to show. Connect its API in Master → Connectors.`,
+        headline: `${p.product} is not connected yet - no data to show. Connect its API in Master → Connectors.`,
         rows: [],
       },
     ]),
@@ -62,7 +62,7 @@ export const CONNECTOR_EMPTY_DATA: Record<string, { headline: string; rows: [str
 
 /**
  * Back-compat alias for existing pages. Despite the name this carries
- * NO demo numbers — it is the empty state above.
+ * NO demo numbers - it is the empty state above.
  */
 export const CONNECTOR_DEMO_DATA = CONNECTOR_EMPTY_DATA;
 
